@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep Scene Mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--ground:#f3f1e8;--dot:#cfcbb8;--grey:#8a8778}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;color:var(--ink);font-family:"STIX Two Text",serif;padding:32px 16px 64px}
+.wrap{max-width:1200px;margin:0 auto}
+h1,.lbl,.cap{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:14px;margin:0 0 4px}.lbl{font-size:12px}.cap{font-size:11px;letter-spacing:.06em}
+.sub{font-size:17px;margin:0 0 30px;max-width:900px}
+.dir{position:relative;border:2px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);margin:0 0 60px;padding:28px 24px 22px}
+.legend{position:absolute;top:-11px;left:18px;background:var(--ink);color:#fff;padding:3px 10px}
+.why{font-size:15px;line-height:1.45;margin:0 0 18px;max-width:940px}
+.panel{position:relative;border:2px solid var(--ink);background:#fff}
+.panel>.l2{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;z-index:2}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.bar{height:12px;border:2px solid var(--ink);flex:1;position:relative}.bar i{position:absolute;inset:0;width:40%;background:var(--ink)}
+.ev{border:2px solid var(--ink);padding:10px 12px;margin:0 0 12px;box-shadow:3px 3px 0 var(--ink)}
+.ev .f{font-size:16px;margin:2px 0 8px}
+.meta{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a}
+.gapcard{border:2px dashed var(--grey);box-shadow:none;color:#55534a}
+.choice{border:2px solid var(--ink);padding:10px 12px;font-size:16px;display:flex;gap:10px;align-items:center;background:#fff;box-shadow:3px 3px 0 var(--ink)}
+.note{font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a;margin-top:12px;line-height:1.5}
+svg{display:block}
+.strip{display:grid;grid-template-columns:1fr 1fr 2.3fr 1fr;gap:14px;align-items:end}
+.gutter{border-top:2px solid var(--ink);padding:8px 12px;font-size:15px;display:flex;gap:10px;align-items:center}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.cell{border:2px solid var(--ink);background:#fff}
+.cell .n{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;padding:6px 8px 0}
+.cell.sel{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);padding:4px 8px;background:#fff;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.chip.on{background:var(--ink);color:#fff}
+.chip.lock{border-style:dashed;border-color:var(--grey);color:var(--grey)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.row{flex-direction:column}.strip{grid-template-columns:1fr 1fr}.grid6{grid-template-columns:repeat(3,1fr)}.cmp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>P2 Sweep · Scene screen · full mock-ups</h1>
+<p class="sub">Same moment in all three: <b>Dana, Year 9 maths, Tuesday 9:40 pm, marking at home</b>. The cast uses the locked 16 × 27 sprites in the Staffroom palette. Scenes are drawn as <b>pixel rooms</b> and bubbles use <b>pixel icons</b>. The last box compares those two choices against the alternatives (plain panel, line icons).</p>
+
+<section class="dir"><div class="legend lbl">[A] Bubbles over the person</div>
+<p class="why">One person, one room. The bubbles float over the head. Tapping one fills it in ink and opens a one-line thought, and its evidence lands in the right-hand column. The gap is the dashed "?" bubble, and it logs itself when tapped.</p>
+<div class="top"><span class="lbl">Lens: risk › ch 1 of 3 · high risk</span><div class="bar"><i></i></div><span class="lbl">2 / 5 people</span></div>
+<div class="row" style="display:flex;gap:22px">
+ <div class="panel" style="flex:1.75"><span class="l2 lbl">[Dana · teacher · Tue 9:40 pm · home]</span><div id="sceneA"></div></div>
+ <div style="flex:1">
+  <div class="lbl" style="margin-bottom:10px">[Evidence · time]</div>
+  <div class="ev"><div class="f">Logged in 9–11 pm on 14 of the last 20 nights</div><div class="meta"><span>usage log</span><span>conf ●●●○</span></div></div>
+  <div class="ev"><div class="f">Average class of 28; marks every essay by hand</div><div class="meta"><span>class roster</span><span>conf ●●○○</span></div></div>
+  <div class="ev gapcard"><div class="f">Nothing says <i>why</i> she marks at night.</div><div class="meta"><span>gap · logged ✓</span><span>?</span></div></div>
+  <div class="lbl" style="margin:20px 0 10px">[What does she do next?]</div>
+  <div style="display:grid;gap:12px"><div class="choice" id="cA1"></div><div class="choice" id="cA2"></div></div>
+ </div>
+</div>
+<p class="note">Load: one person and one room. Thought text appears only after a tap, and evidence sits beside the scene rather than in a pop-up.</p>
+</section>
+
+<section class="dir"><div class="legend lbl">[B] Comic strip · the day in panels</div>
+<p class="why">Her day reads left to right, and earlier panels stay on screen, so you can watch a bubble change across the day (the worry from 3:30 has turned into time pressure by 9:40). In the current panel the bubbles are numbered, and each one you pop writes its evidence into the gutter underneath. Your choice is the blank last panel. This borrows comic "closure": the reader fills the gap between panels, which is how an insight forms.</p>
+<div class="top"><span class="lbl">Lens: risk › ch 1 of 3 · high risk</span><div class="bar"><i></i></div><span class="lbl">2 / 5 people</span></div>
+<div class="strip">
+ <div class="panel"><span class="l2 cap">3:30 pm · staffroom</span><div id="b1"></div></div>
+ <div class="panel"><span class="l2 cap">6:00 pm · home</span><div id="b2"></div></div>
+ <div class="panel" style="box-shadow:5px 5px 0 var(--ink)"><span class="l2 lbl">[Now · 9:40 pm · desk]</span><div id="b3"></div>
+  <div class="gutter"><b>1</b><i>"28 left. Again."</i><span class="meta" style="gap:8px">↳ usage log · 14/20 nights ●●●○</span></div></div>
+ <div class="panel" style="border-style:dashed;border-color:var(--grey);padding:14px 10px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-height:240px">
+  <span class="cap" style="color:#55534a">Next panel?</span>
+  <div class="choice" id="cB1" style="font-size:14px;padding:8px"></div><div class="choice" id="cB2" style="font-size:14px;padding:8px"></div></div>
+</div>
+<p class="note">Load: more on screen than A, but nothing to remember, because the earlier moments stay in view. On a phone the strip stacks vertically.</p>
+</section>
+
+<section class="dir"><div class="legend lbl">[C] Small multiples · whole chapter at once · wildcard</div>
+<p class="why"><b>Breaks your low-load signal on purpose.</b> The whole chapter is on one screen. Tapping an icon in the key lights it over every person who has it, so a shared trait shows up as a pattern without any reading. You still open one person to play their day. To protect the chapter-end "what did you notice" step, the key stays locked until everyone has been visited.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" id="keyC"></div>
+<div class="grid6" id="gridC"></div>
+<p class="note">The planted pattern: "time" lights up over 4 of the 6 people. Ines and Kofi haven't been visited yet, so their bubbles stay faded until then.</p>
+</section>
+
+<section class="dir"><div class="legend lbl">[Compare] Room vs plain · pixel vs line icons</div>
+<p class="why">Your other two open questions, side by side. Left: the pixel room with pixel icons, as used above. Right: a plain panel with the thin line icons from the first sketch.</p>
+<div class="cmp"><div class="panel"><span class="l2 cap">Pixel room · pixel icons</span><div id="cmp1"></div></div><div class="panel"><span class="l2 cap">Plain panel · line icons</span><div id="cmp2"></div></div></div>
+</section>
+</div>
+
+<script>
+/* ===== cast (locked 16x27, Staffroom palette) ===== */
+const head=["....HHHHHHHH....","...HHHHHHHHHH...","...HHSSSSSSHH...","...HSSSSSSSSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......"];
+const legs=["...PPPPPPPPPP...","...PPPPPPPPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."];
+const SPR={
+ teacher:[...head,"..TTTTTWWTTTTT..",".TTTTTTWWTTTTTT.",".TTTTTTWWTTTTTT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".SSTTTTWWTTTTSS.",...legs],
+ student:["","","","....HHHHHHHH....","...HHHHHHHHHH...","...HHHHHHHHHH...","...HSHHSSHHSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......",
+  "..UUYUUUUUUYUU..",".UUUYUUUUUUYUUU.",".UuUYUUUUUUYUuU.",".UuUYUUUUUUYUuU.",".UuUYUuuuuUYUuU.",".UuUUUuuuuUUUuU.",".SSUUUUUUUUUUSS.",
+  "...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."],
+ admin:["....HHHHHHHH....","...HHHHHHHHHH...","...HHHHSSSSSH...","...HSSSSSSSSH...",...head.slice(4),
+  "..AAAAWRRWAAAA..",".AAAAAWRRWAAAAA.",".AaAAAWRRWAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAAAAAAAAaA.",".SSAAAAAAAAAASS.",...legs.map(r=>r.replace(/P/g,'a'))]
+};
+const MUG=[[15,16,'K'],[16,16,'K'],[17,16,'K'],[15,17,'K'],[16,17,'G'],[17,17,'K'],[18,17,'K'],[15,18,'K'],[16,18,'G'],[17,18,'K'],[18,18,'K'],[15,19,'K'],[16,19,'K'],[17,19,'K'],[16,14,'L'],[17,13,'L'],[15,12,'L'],[16,11,'L']];
+const CLOTHES={teacher:{T:'#c9a24a',t:'#a8842f',P:'#4b5163',G:'#f6f1e3'},student:{U:'#4f8a86',u:'#3d6f6c',Y:'#c0643c',y:'#93492a',P:'#3e4f72'},admin:{A:'#2f3a52',a:'#232c40',R:'#8e2b36'}};
+const BASE={E:'#1d1816',K:'#1d1816',L:'#e8e2d4',B:'#2a2420',W:'#f6f1e3'};
+const BODIES={dana:{S:'#c68e64',M:'#8f5a3c',H:'#2e211a'},priya:{S:'#a8724f',M:'#744430',H:'#171210'},hale:{S:'#f0c9a6',M:'#b8806a',H:'#9a8a78'},sam:{S:'#8d5a3b',M:'#5e3622',H:'#1d1512'},ines:{S:'#e2b48e',M:'#a8705a',H:'#7a4a28'},kofi:{S:'#6e4630',M:'#4a2a1c',H:'#151010'}};
+function sprite(role,body,x0,y0,u,opts={}){
+ const P={...BASE,...BODIES[body],...CLOTHES[role]};const g=[...SPR[role]];while(g.length<27)g.unshift('');
+ let s=`<g${opts.fade?' opacity=".35"':''}>`;
+ g.forEach((row,y)=>row.split('').forEach((c,x)=>{if(P[c])s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`}));
+ if(role==='teacher')MUG.forEach(([x,y,c])=>s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`);
+ return s+'</g>';
+}
+/* ===== pixel icons 9x9 ===== */
+const ICON={
+ time:["..XXXXX..",".X.....X.","X...X...X","X...X...X","X...XXX.X","X.......X","X.......X",".X.....X.","..XXXXX.."],
+ ai:["....X....","....X....","...XXX...","..XXXXX..","XXXXXXXXX","..XXXXX..","...XXX...","....X....","....X...."],
+ pride:["....X....","...XXX...","...XXX...","XXXXXXXXX",".XXXXXXX.","..XXXXX..","..XXXXX..",".XXX.XXX.",".XX...XX."],
+ trust:["XXXXXXXXX","X.......X","X......XX","X.....X.X","XX...X..X",".XX.X..X.","..XX..X..","...X.X...","....X...."],
+ worry:["...XXX...",".XX...XX.","X.......X","X.......X",".XXXXXXX.",".........",".X..X..X.","X..X..X..","........."],
+ gap:["..XXXXX..",".XX...XX.",".......XX","......XX.","....XX...","....X....",".........","....X....","........."]
+};
+const LINE={ // thin line versions for the comparison
+ time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ ai:'<path d="M12 3c.8 4.5 2.5 6.2 7 7-4.5.8-6.2 2.5-7 7-.8-4.5-2.5-6.2-7-7 4.5-.8 6.2-2.5 7-7z"/>',
+ pride:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z"/>',
+ gap:'<path d="M9.2 9a3 3 0 1 1 4.2 2.8c-.9.4-1.4 1.1-1.4 2.1v.6"/><circle cx="12" cy="18" r=".6"/>'
+};
+function icon(k,x,y,p,col){let s='';ICON[k].forEach((r,j)=>r.split('').forEach((c,i)=>{if(c==='X')s+=`<rect x="${x+i*p}" y="${y+j*p}" width="${p}" height="${p}" fill="${col}"/>`}));return s;}
+/* bubble: boxed (hard shadow), states: idle | popped | gap | faded | lit */
+function bubble(k,cx,cy,size,state,opts={}){
+ const p=Math.round(size/13),w=p*13,x=cx-w/2,y=cy-w/2,gap=k==='gap';
+ const fill=state==='popped'||state==='lit'?'#14161a':'#fff', ic=state==='popped'||state==='lit'?'#fff':gap?'#8a8778':'#14161a';
+ let s=`<g${state==='faded'?' opacity=".35"':''}>`;
+ if(!gap&&state!=='faded')s+=`<rect x="${x+3}" y="${y+3}" width="${w}" height="${w}" fill="#14161a"/>`;
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${fill}" stroke="${gap?'#8a8778':'#14161a'}" stroke-width="2" ${gap?'stroke-dasharray="5 4"':''}/>`;
+ if(opts.line){s+=`<g transform="translate(${x+p*2},${y+p*2}) scale(${p*9/24})" fill="none" stroke="${ic}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LINE[k]||''}</g>`;}
+ else s+=icon(k,x+p*2,y+p*2,p,ic);
+ if(opts.n)s+=`<rect x="${x+w-8}" y="${y-10}" width="18" height="18" fill="#fff" stroke="#14161a" stroke-width="2"/><text x="${x+w+1}" y="${y+4}" font-size="12" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">${opts.n}</text>`;
+ return s+'</g>';
+}
+/* ===== pixel rooms (u = pixel unit) ===== */
+function room(kind,u,W,H){
+ const R=(x,y,w,h,c)=>`<rect x="${x*u}" y="${y*u}" width="${w*u}" height="${h*u}" fill="${c}"/>`;
+ const fl=H-8;let s='';
+ if(kind==='desk'){ // home, night
+  s+=R(0,0,W,fl,'#d8c7a4')+R(0,fl,W,8,'#7a5a3e')+R(0,fl,W,1,'#5e4430');
+  s+=R(W-30,8,18,15,'#5a4030')+R(W-29,9,16,13,'#26304a')+R(W-21,9,1,13,'#5a4030')+R(W-29,15,16,1,'#5a4030')+R(W-26,11,3,3,'#efe3a8')+R(W-17,17,1,1,'#efe3a8')+R(W-15,11,1,1,'#efe3a8');
+  // lamp glow
+  s+=`<circle cx="${(W-24)*u}" cy="${(fl-20)*u}" r="${9*u}" fill="#f6e7a8" opacity=".55"/>`;
+  s+=R(W-58,fl-12,40,2,'#8a5a3a')+R(W-57,fl-10,2,10,'#6e4630')+R(W-21,fl-10,2,10,'#6e4630');
+  s+=R(W-52,fl-20,12,8,'#3a3c40')+R(W-51,fl-19,10,6,'#a8c6d8')+R(W-54,fl-13,16,1,'#55534a');
+  s+=R(W-35,fl-15,8,3,'#fbf8f0')+R(W-35,fl-14,8,1,'#d8d2c4');
+  s+=R(W-25,fl-13,4,1,'#1d1816')+R(W-24,fl-21,1,8,'#1d1816')+R(W-27,fl-23,6,2,'#c9a24a');
+ }
+ if(kind==='staff'){
+  s+=R(0,0,W,fl,'#c8cfba')+R(0,fl,W,8,'#9a9a8a')+R(0,fl,W,1,'#7a7a6c');
+  s+=R(4,6,22,14,'#b08a5a')+R(6,8,6,5,'#fbf8f0')+R(14,9,5,6,'#f2df9c')+R(20,8,4,4,'#e9b2a0')+R(8,14,8,4,'#cfe0ea');
+  s+=R(W-20,fl-10,18,2,'#8a8a7a')+R(W-16,fl-15,5,5,'#55534a')+R(W-15,fl-16,3,1,'#55534a');
+ }
+ if(kind==='home'){ // early evening
+  s+=R(0,0,W,fl,'#e6d3b0')+R(0,fl,W,8,'#8a6a4a')+R(0,fl,W,1,'#6e5238');
+  s+=R(W-26,6,16,14,'#5a4030')+R(W-25,7,14,12,'#f0a868')+R(W-25,13,14,6,'#e08a5a')+R(W-18,7,1,12,'#5a4030');
+  s+=R(4,fl-9,24,9,'#6f8a9a')+R(4,fl-12,24,4,'#5c7585')+R(3,fl-9,2,9,'#5c7585')+R(27,fl-9,2,9,'#5c7585');
+ }
+ if(kind==='plain'){s+=R(0,fl,W,1,'#14161a');}
+ return s;
+}
+function scene(o){
+ const u=o.u,W=o.W,H=o.H,fl=H-8;
+ let s=room(o.room,u,W,H);
+ const fx=o.fx,fy=fl-27;
+ s+=sprite(o.role,o.body,fx*u,fy*u,u,{fade:o.fade});
+ const hx=(fx+8)*u, top=fy*u+ (o.role==='student'?3*u:0);
+ const n=o.bubbles.length, sz=o.bsize, gap=sz*0.55;
+ o.bubbles.forEach((b,i)=>{
+  const off=(i-(n-1)/2)*(sz+gap), cx=hx+off, cy=top-sz*0.85-(1-Math.pow(Math.abs(off)/((n-1)/2*(sz+gap)||1),2))*sz*0.35;
+  s+=bubble(b.k,cx,cy,sz,b.s,{n:b.n,line:o.line});
+ });
+ if(o.thought){const t=o.thought;s+=`<g><rect x="${t.x+3}" y="${t.y+3}" width="${t.w}" height="54" fill="#14161a"/><rect x="${t.x}" y="${t.y}" width="${t.w}" height="54" fill="#fff" stroke="#14161a" stroke-width="2"/><path d="M${t.x+40} ${t.y+54} L${t.x+40} ${t.y+146}" stroke="#14161a" stroke-width="2"/><text x="${t.x+12}" y="${t.y+24}" font-size="16" font-style="italic" font-family="STIX Two Text">${t.text}</text><text x="${t.x+12}" y="${t.y+43}" font-size="10" fill="#55534a" font-family="JetBrains Mono">${t.meta}</text></g>`;}
+ const vh=o.room==='plain'?(fl+2)*u:H*u;return `<svg viewBox="0 0 ${W*u} ${vh}" width="100%" shape-rendering="crispEdges">${s}</svg>`;
+}
+/* ===== A ===== */
+document.getElementById('sceneA').innerHTML=scene({u:7,W:96,H:68,room:'desk',role:'teacher',body:'dana',fx:16,bsize:52,
+ bubbles:[{k:'time',s:'popped'},{k:'ai',s:'idle'},{k:'pride',s:'idle'},{k:'gap',s:'gap'}],
+ thought:{x:14,y:14,w:190,text:'"28 left. Again."',meta:'TIME · 2 FACTS'}});
+const chip=(k,t)=>`<svg width="27" height="27" shape-rendering="crispEdges">${icon(k,0,0,3,'#14161a')}</svg>${t}`;
+cA1.innerHTML=chip('ai','Opens the AI marker');cA2.innerHTML=chip('time','Pushes on by hand');
+/* ===== B ===== */
+b1.innerHTML=scene({u:4,W:60,H:52,room:'staff',role:'teacher',body:'dana',fx:20,bsize:34,bubbles:[{k:'worry',s:'idle'},{k:'ai',s:'idle'}]});
+b2.innerHTML=scene({u:4,W:60,H:52,room:'home',role:'teacher',body:'dana',fx:30,bsize:34,bubbles:[{k:'pride',s:'idle'}]});
+b3.innerHTML=scene({u:6,W:96,H:56,room:'desk',role:'teacher',body:'dana',fx:14,bsize:46,bubbles:[{k:'time',s:'popped',n:1},{k:'ai',s:'idle',n:2},{k:'gap',s:'gap',n:3}]});
+cB1.innerHTML=chip('ai','AI marker');cB2.innerHTML=chip('time','By hand');
+/* ===== C ===== */
+const keys=[['time','time',1],['ai','ai',0],['trust','trust',0],['worry','worry',0],['pride','pride',0],['gap','gap',0]];
+keyC.innerHTML=keys.map(([k,t,on])=>`<span class="chip${on?' on':''}${k==='gap'?' lock':''}"><svg width="18" height="18" shape-rendering="crispEdges">${icon(k,0,0,2,on?'#fff':k==='gap'?'#8a8778':'#14161a')}</svg>${t}</span>`).join('');
+const people=[['Dana','teacher','dana',['time','ai','pride'],1,1],['Priya','teacher','priya',['time','worry'],1,0],['Mr Hale','admin','hale',['trust','gap'],1,0],['Sam','student','sam',['time','pride'],1,0],['Ines','teacher','ines',['time','trust','gap'],0,0],['Kofi','admin','kofi',['worry','ai'],0,0]];
+gridC.innerHTML=people.map(([n,r,b,ic,vis,sel])=>`<div class="cell${sel?' sel':''}"><div class="n"><span>${n}</span><span style="color:#55534a">${vis?r:'not visited'}</span></div>${scene({u:3,W:46,H:52,room:'plain',role:r,body:b,fx:15,bsize:30,fade:!vis,bubbles:ic.map(k=>({k,s:!vis?'faded':k==='time'?'lit':k==='gap'?'gap':'faded'}))})}</div>`).join('');
+/* ===== compare ===== */
+const cmpB=[{k:'time',s:'popped'},{k:'ai',s:'idle'},{k:'pride',s:'idle'},{k:'gap',s:'gap'}];
+cmp1.innerHTML=scene({u:5,W:96,H:60,room:'desk',role:'teacher',body:'dana',fx:16,bsize:42,bubbles:cmpB});
+cmp2.innerHTML=scene({u:5,W:96,H:60,room:'plain',role:'teacher',body:'dana',fx:40,bsize:42,bubbles:cmpB,line:1});
+</script>
+</body>
+</html>

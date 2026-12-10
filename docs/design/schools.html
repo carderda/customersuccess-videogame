@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep School Imagery</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--ground:#f3f1e8;--dot:#cfcbb8;--grey:#8a8778}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;color:var(--ink);font-family:"STIX Two Text",serif;padding:32px 16px 64px}
+.wrap{max-width:1200px;margin:0 auto}
+h1,.lbl,.cap{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:14px;margin:0 0 4px}.lbl{font-size:12px}.cap{font-size:11px;letter-spacing:.06em}
+.sub{font-size:17px;margin:0 0 30px;max-width:900px}
+.dir{position:relative;border:2px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);margin:0 0 60px;padding:28px 24px 22px}
+.legend{position:absolute;top:-11px;left:18px;background:var(--ink);color:#fff;padding:3px 10px}
+.why{font-size:15px;line-height:1.45;margin:0 0 18px;max-width:940px}
+.panel{position:relative;border:2px solid var(--ink);background:#fff}
+.panel>.l2{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;z-index:2}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.bar{height:12px;border:2px solid var(--ink);flex:1;position:relative}.bar i{position:absolute;inset:0;width:40%;background:var(--ink)}
+.ev{border:2px solid var(--ink);padding:10px 12px;margin:0 0 12px;box-shadow:3px 3px 0 var(--ink)}
+.ev .f{font-size:16px;margin:2px 0 8px}
+.meta{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a}
+.gapcard{border:2px dashed var(--grey);box-shadow:none;color:#55534a}
+.choice{border:2px solid var(--ink);padding:10px 12px;font-size:16px;display:flex;gap:10px;align-items:center;background:#fff;box-shadow:3px 3px 0 var(--ink)}
+.note{font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a;margin-top:12px;line-height:1.5}
+svg{display:block}
+.strip{display:grid;grid-template-columns:1fr 1fr 2.3fr 1fr;gap:14px;align-items:end}
+.gutter{border-top:2px solid var(--ink);padding:8px 12px;font-size:15px;display:flex;gap:10px;align-items:center}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.cell{border:2px solid var(--ink);background:#fff}
+.cell .n{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;padding:6px 8px 0}
+.cell.sel{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);padding:4px 8px;background:#fff;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.chip.on{background:var(--ink);color:#fff}
+.chip.lock{border-style:dashed;border-color:var(--grey);color:var(--grey)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.row{flex-direction:column}.strip{grid-template-columns:1fr 1fr}.grid6{grid-template-columns:repeat(3,1fr)}.cmp{grid-template-columns:1fr}}
+</style>
+<style>
+.sg{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{border:2px solid var(--ink);background:#fff}
+.card .nm{border-top:2px solid var(--ink);padding:7px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.card .nm b{font-size:15px;font-weight:600}
+.card .nm span{font-family:"JetBrains Mono",monospace;font-size:10px;color:#55534a;text-transform:uppercase;letter-spacing:.06em}
+.tabs{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap;align-items:center}
+.tab{border:2px solid var(--ink);padding:6px 12px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fff}
+.tab.on{background:var(--ink);color:#fff}
+.btn{border:2px solid var(--ink);padding:8px 14px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;box-shadow:3px 3px 0 var(--ink);background:var(--ink);color:#fff}
+.sortcols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.scol{border:2px solid var(--ink);background:#fbfaf6}
+.scol h4{margin:0;padding:8px 10px;border-bottom:2px solid var(--ink);font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;background:#fff}
+.scol .in{padding:12px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.scol .card .nm b{display:none}.scol .card .nm{justify-content:center}.scol.next{box-shadow:5px 5px 0 var(--ink);transform:translate(-2px,-2px)}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a;margin-top:10px}
+@media (max-width:860px){.sg,.sortcols{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>P2 Sweep · school imagery</h1>
+<p class="sub">In this game a lens sorts <b>schools</b> (the accounts), and you only meet individual people once you're inside a chapter. Each school's picture has to show three things at a glance: its <b>institution type</b> (from the shape of the building), its <b>location</b> (from the ground and backdrop) and <b>who's inside</b> (its people standing out front). The six schools below are made up.</p>
+
+<section class="dir"><div class="legend lbl">[S-a] Pixel facades · same grid as the cast · closest to your signals</div>
+<p class="why">A front-on pixel building drawn in the same pixel size and Staffroom palette as the people. <b>Type</b>: a brick school with a clock tower and flag, a low distance-ed office with a satellite dish and mast, or a tutoring shopfront with a striped awning. <b>Location</b>: a city skyline and footpath, green hills and a white gum, or red dirt and a windmill. Each school's people stand at the front door.</p>
+<div class="sg" id="sa"></div>
+<div class="key"><span>TYPE = building shape</span><span>LOCATION = ground + backdrop</span><span>PEOPLE = who stands out front</span></div>
+</section>
+
+<section class="dir"><div class="legend lbl">[S-b] Isometric campus tiles · stretch</div>
+<p class="why">Each school is a small isometric tile, like a 90s city-builder (borrowed from outside your board). The ground colour of the tile carries the location, and the building's massing carries the type. The tiles can sit together on one map later if free-roam comes back. The trade-off is that people at this scale become dots.</p>
+<div class="sg" id="sb"></div>
+</section>
+
+<section class="dir"><div class="legend lbl">[S-c] School crests · wildcard</div>
+<p class="why"><b>Breaks "one visual family" on purpose.</b> Instead of a building, each school is a crest, like a uniform patch: the shield shape gives the type, the band colour gives the location, and the initials carry the name. Schools really do identify by their crest, so it reads as theirs straight away. The cost is that it's vector, not pixel, so it sits apart from the cast.</p>
+<div class="sg" id="sc"></div>
+</section>
+
+<section class="dir"><div class="legend lbl">[Sorting table · school level] Crests (your pick)</div>
+<p class="why">Your picks: the sorting table (L-b), with schools shown as crests. Pixel buildings (S-a) appear once you're inside a chapter. Switching the lens re-sorts the school cards into chapter columns (animated). Chapter 1 is raised because it's next in the guided order. Each card's people go into that chapter's comic page (U1).</p>
+<div class="tabs"><span class="lbl" style="margin-right:6px">Lens</span><span class="tab on">Risk</span><span class="tab">Location</span><span class="tab">Institution type</span><span style="flex:1"></span><span class="lbl" style="margin-right:10px">Sweep 0% · 0 / 20 people</span><span class="btn">Start chapter 1 →</span></div>
+<div class="sortcols" id="st"></div>
+</section>
+</div>
+<script>
+/* ===== cast (locked 16x27, Staffroom palette) ===== */
+const head=["....HHHHHHHH....","...HHHHHHHHHH...","...HHSSSSSSHH...","...HSSSSSSSSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......"];
+const legs=["...PPPPPPPPPP...","...PPPPPPPPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."];
+const SPR={
+ teacher:[...head,"..TTTTTWWTTTTT..",".TTTTTTWWTTTTTT.",".TTTTTTWWTTTTTT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".SSTTTTWWTTTTSS.",...legs],
+ student:["","","","....HHHHHHHH....","...HHHHHHHHHH...","...HHHHHHHHHH...","...HSHHSSHHSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......",
+  "..UUYUUUUUUYUU..",".UUUYUUUUUUYUUU.",".UuUYUUUUUUYUuU.",".UuUYUUUUUUYUuU.",".UuUYUuuuuUYUuU.",".UuUUUuuuuUUUuU.",".SSUUUUUUUUUUSS.",
+  "...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."],
+ admin:["....HHHHHHHH....","...HHHHHHHHHH...","...HHHHSSSSSH...","...HSSSSSSSSH...",...head.slice(4),
+  "..AAAAWRRWAAAA..",".AAAAAWRRWAAAAA.",".AaAAAWRRWAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAAAAAAAAaA.",".SSAAAAAAAAAASS.",...legs.map(r=>r.replace(/P/g,'a'))]
+};
+const MUG=[[15,16,'K'],[16,16,'K'],[17,16,'K'],[15,17,'K'],[16,17,'G'],[17,17,'K'],[18,17,'K'],[15,18,'K'],[16,18,'G'],[17,18,'K'],[18,18,'K'],[15,19,'K'],[16,19,'K'],[17,19,'K'],[16,14,'L'],[17,13,'L'],[15,12,'L'],[16,11,'L']];
+const CLOTHES={teacher:{T:'#c9a24a',t:'#a8842f',P:'#4b5163',G:'#f6f1e3'},student:{U:'#4f8a86',u:'#3d6f6c',Y:'#c0643c',y:'#93492a',P:'#3e4f72'},admin:{A:'#2f3a52',a:'#232c40',R:'#8e2b36'}};
+const BASE={E:'#1d1816',K:'#1d1816',L:'#e8e2d4',B:'#2a2420',W:'#f6f1e3'};
+const BODIES={dana:{S:'#c68e64',M:'#8f5a3c',H:'#2e211a'},priya:{S:'#a8724f',M:'#744430',H:'#171210'},hale:{S:'#f0c9a6',M:'#b8806a',H:'#9a8a78'},sam:{S:'#8d5a3b',M:'#5e3622',H:'#1d1512'},ines:{S:'#e2b48e',M:'#a8705a',H:'#7a4a28'},kofi:{S:'#6e4630',M:'#4a2a1c',H:'#151010'}};
+function sprite(role,body,x0,y0,u,opts={}){
+ const P={...BASE,...BODIES[body],...CLOTHES[role]};const g=[...SPR[role]];while(g.length<27)g.unshift('');
+ let s=`<g${opts.fade?' opacity=".35"':''}>`;
+ g.forEach((row,y)=>row.split('').forEach((c,x)=>{if(P[c])s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`}));
+ if(role==='teacher')MUG.forEach(([x,y,c])=>s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`);
+ return s+'</g>';
+}
+/* ===== pixel icons 9x9 ===== */
+const ICON={
+ time:["..XXXXX..",".X.....X.","X...X...X","X...X...X","X...XXX.X","X.......X","X.......X",".X.....X.","..XXXXX.."],
+ ai:["....X....","....X....","...XXX...","..XXXXX..","XXXXXXXXX","..XXXXX..","...XXX...","....X....","....X...."],
+ pride:["....X....","...XXX...","...XXX...","XXXXXXXXX",".XXXXXXX.","..XXXXX..","..XXXXX..",".XXX.XXX.",".XX...XX."],
+ trust:["XXXXXXXXX","X.......X","X......XX","X.....X.X","XX...X..X",".XX.X..X.","..XX..X..","...X.X...","....X...."],
+ worry:["...XXX...",".XX...XX.","X.......X","X.......X",".XXXXXXX.",".........",".X..X..X.","X..X..X..","........."],
+ gap:["..XXXXX..",".XX...XX.",".......XX","......XX.","....XX...","....X....",".........","....X....","........."]
+};
+const LINE={ // thin line versions for the comparison
+ time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ ai:'<path d="M12 3c.8 4.5 2.5 6.2 7 7-4.5.8-6.2 2.5-7 7-.8-4.5-2.5-6.2-7-7 4.5-.8 6.2-2.5 7-7z"/>',
+ pride:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z"/>',
+ gap:'<path d="M9.2 9a3 3 0 1 1 4.2 2.8c-.9.4-1.4 1.1-1.4 2.1v.6"/><circle cx="12" cy="18" r=".6"/>'
+};
+function icon(k,x,y,p,col){let s='';ICON[k].forEach((r,j)=>r.split('').forEach((c,i)=>{if(c==='X')s+=`<rect x="${x+i*p}" y="${y+j*p}" width="${p}" height="${p}" fill="${col}"/>`}));return s;}
+/* bubble: boxed (hard shadow), states: idle | popped | gap | faded | lit */
+function bubble(k,cx,cy,size,state,opts={}){
+ const p=Math.round(size/13),w=p*13,x=cx-w/2,y=cy-w/2,gap=k==='gap';
+ const fill=state==='popped'||state==='lit'?'#14161a':'#fff', ic=state==='popped'||state==='lit'?'#fff':gap?'#8a8778':'#14161a';
+ let s=`<g${state==='faded'?' opacity=".35"':''}>`;
+ if(!gap&&state!=='faded')s+=`<rect x="${x+3}" y="${y+3}" width="${w}" height="${w}" fill="#14161a"/>`;
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${fill}" stroke="${gap?'#8a8778':'#14161a'}" stroke-width="2" ${gap?'stroke-dasharray="5 4"':''}/>`;
+ if(opts.line){s+=`<g transform="translate(${x+p*2},${y+p*2}) scale(${p*9/24})" fill="none" stroke="${ic}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LINE[k]||''}</g>`;}
+ else s+=icon(k,x+p*2,y+p*2,p,ic);
+ if(opts.n)s+=`<rect x="${x+w-8}" y="${y-10}" width="18" height="18" fill="#fff" stroke="#14161a" stroke-width="2"/><text x="${x+w+1}" y="${y+4}" font-size="12" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">${opts.n}</text>`;
+ return s+'</g>';
+}
+/* ===== pixel rooms (u = pixel unit) ===== */
+function room(kind,u,W,H){
+ const R=(x,y,w,h,c)=>`<rect x="${x*u}" y="${y*u}" width="${w*u}" height="${h*u}" fill="${c}"/>`;
+ const fl=H-8;let s='';
+ if(kind==='desk'){ // home, night
+  s+=R(0,0,W,fl,'#d8c7a4')+R(0,fl,W,8,'#7a5a3e')+R(0,fl,W,1,'#5e4430');
+  s+=R(W-30,8,18,15,'#5a4030')+R(W-29,9,16,13,'#26304a')+R(W-21,9,1,13,'#5a4030')+R(W-29,15,16,1,'#5a4030')+R(W-26,11,3,3,'#efe3a8')+R(W-17,17,1,1,'#efe3a8')+R(W-15,11,1,1,'#efe3a8');
+  // lamp glow
+  s+=`<circle cx="${(W-24)*u}" cy="${(fl-20)*u}" r="${9*u}" fill="#f6e7a8" opacity=".55"/>`;
+  s+=R(W-58,fl-12,40,2,'#8a5a3a')+R(W-57,fl-10,2,10,'#6e4630')+R(W-21,fl-10,2,10,'#6e4630');
+  s+=R(W-52,fl-20,12,8,'#3a3c40')+R(W-51,fl-19,10,6,'#a8c6d8')+R(W-54,fl-13,16,1,'#55534a');
+  s+=R(W-35,fl-15,8,3,'#fbf8f0')+R(W-35,fl-14,8,1,'#d8d2c4');
+  s+=R(W-25,fl-13,4,1,'#1d1816')+R(W-24,fl-21,1,8,'#1d1816')+R(W-27,fl-23,6,2,'#c9a24a');
+ }
+ if(kind==='staff'){
+  s+=R(0,0,W,fl,'#c8cfba')+R(0,fl,W,8,'#9a9a8a')+R(0,fl,W,1,'#7a7a6c');
+  s+=R(4,6,22,14,'#b08a5a')+R(6,8,6,5,'#fbf8f0')+R(14,9,5,6,'#f2df9c')+R(20,8,4,4,'#e9b2a0')+R(8,14,8,4,'#cfe0ea');
+  s+=R(W-20,fl-10,18,2,'#8a8a7a')+R(W-16,fl-15,5,5,'#55534a')+R(W-15,fl-16,3,1,'#55534a');
+ }
+ if(kind==='home'){ // early evening
+  s+=R(0,0,W,fl,'#e6d3b0')+R(0,fl,W,8,'#8a6a4a')+R(0,fl,W,1,'#6e5238');
+  s+=R(W-26,6,16,14,'#5a4030')+R(W-25,7,14,12,'#f0a868')+R(W-25,13,14,6,'#e08a5a')+R(W-18,7,1,12,'#5a4030');
+  s+=R(4,fl-9,24,9,'#6f8a9a')+R(4,fl-12,24,4,'#5c7585')+R(3,fl-9,2,9,'#5c7585')+R(27,fl-9,2,9,'#5c7585');
+ }
+ if(kind==='plain'){s+=R(0,fl,W,1,'#14161a');}
+ return s;
+}
+function scene(o){
+ const u=o.u,W=o.W,H=o.H,fl=H-8;
+ let s=room(o.room,u,W,H);
+ const fx=o.fx,fy=fl-27;
+ s+=sprite(o.role,o.body,fx*u,fy*u,u,{fade:o.fade});
+ const hx=(fx+8)*u, top=fy*u+ (o.role==='student'?3*u:0);
+ const n=o.bubbles.length, sz=o.bsize, gap=sz*0.55;
+ o.bubbles.forEach((b,i)=>{
+  const off=(i-(n-1)/2)*(sz+gap), cx=hx+off, cy=top-sz*0.85-(1-Math.pow(Math.abs(off)/((n-1)/2*(sz+gap)||1),2))*sz*0.35;
+  s+=bubble(b.k,cx,cy,sz,b.s,{n:b.n,line:o.line});
+ });
+ if(o.thought){const t=o.thought;s+=`<g><rect x="${t.x+3}" y="${t.y+3}" width="${t.w}" height="54" fill="#14161a"/><rect x="${t.x}" y="${t.y}" width="${t.w}" height="54" fill="#fff" stroke="#14161a" stroke-width="2"/><path d="M${t.x+40} ${t.y+54} L${t.x+40} ${t.y+146}" stroke="#14161a" stroke-width="2"/><text x="${t.x+12}" y="${t.y+24}" font-size="16" font-style="italic" font-family="STIX Two Text">${t.text}</text><text x="${t.x+12}" y="${t.y+43}" font-size="10" fill="#55534a" font-family="JetBrains Mono">${t.meta}</text></g>`;}
+ const vh=o.room==='plain'?(fl+2)*u:H*u;return `<svg viewBox="0 0 ${W*u} ${vh}" width="100%" shape-rendering="crispEdges">${s}</svg>`;
+}
+
+function shadeC(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=v=>Math.max(0,Math.min(255,Math.round(f>0?v+(255-v)*f:v*(1+f))));return '#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const SCH=[
+ {n:'Kestrel Bay College',t:'trad',l:'metro',risk:'high',ppl:[['teacher','dana'],['teacher','priya'],['admin','hale']],k:5,v:0},
+ {n:'Harlow Grove State',t:'trad',l:'regional',risk:'high',ppl:[['student','sam'],['teacher','ines']],k:4,v:1},
+ {n:'Banksia Heights High',t:'trad',l:'metro',risk:'medium',ppl:[['teacher','kofi'],['student','sam'],['admin','priya']],k:4,v:2},
+ {n:'Wattle Creek Distance Ed',t:'dist',l:'remote',risk:'medium',ppl:[['teacher','ines'],['student','kofi']],k:3},
+ {n:'North Point Tutoring',t:'tut',l:'metro',risk:'low',ppl:[['teacher','hale'],['student','dana']],k:2},
+ {n:'Red Gum Learning Centre',t:'tut',l:'regional',risk:'low',ppl:[['teacher','sam'],['student','ines']],k:2,v:1}];
+const TYPE={trad:'traditional',dist:'distance ed',tut:'tutoring'};
+/* ---- S-a pixel facade ---- */
+function facade(s,u){
+ const W=64,H=44,G=36;let o='';const R=(x,y,w,h,c)=>{o+=`<rect x="${x*u}" y="${y*u}" width="${w*u}" height="${h*u}" fill="${c}"/>`};
+ R(0,0,W,G,s.l==='remote'?'#f4e6cc':'#e7eef0');
+ if(s.l==='metro'){[[2,14,8],[11,8,7],[19,18,6],[46,10,8],[55,16,7],[40,20,5]].forEach(([x,y,w])=>R(x,y,w,G-y,'#c3c8cc'));[[4,17],[4,21],[13,11],[13,15],[48,13],[48,17],[57,19]].forEach(([x,y])=>R(x,y,2,2,'#e7eef0'));R(0,G,W,H-G,'#b9b6ad');R(0,G,W,1,'#8a8778');}
+ if(s.l==='regional'){o+=`<ellipse cx="${14*u}" cy="${G*u}" rx="${22*u}" ry="${10*u}" fill="#b7c99a"/><ellipse cx="${50*u}" cy="${G*u}" rx="${24*u}" ry="${13*u}" fill="#a9c08a"/>`;R(57,20,2,16,'#ece6d8');R(52,14,12,4,'#7e9a6a');R(54,11,8,4,'#7e9a6a');R(51,17,6,3,'#6f8a5c');R(0,G,W,H-G,'#8fb06e');R(0,G,W,1,'#6f8a5c');}
+ if(s.l==='remote'){R(0,G,W,H-G,'#c86a3c');R(0,G,W,1,'#a9552e');R(56,14,1,22,'#55534a');R(53,13,7,1,'#55534a');R(55,11,3,5,'#8a8778');[[3,35],[8,36],[60,35]].forEach(([x,y])=>{R(x,y,3,1,'#a7a05a');R(x+1,y-1,1,1,'#a7a05a')});}
+ if(s.t==='trad'){const v=s.v||0;const wall=['#a8553f','#ece2c8','#c9cdc4'][v],line=['#94493a','#d6cba9','#b3b8ae'][v],roof=['#4a4f5c','#7e9a6a','#2f3a52'][v];
+  R(14,18,36,18,wall);if(v!==2)for(let y=20;y<36;y+=3)R(14,y,36,0.5,line);R(12,15,40,3,roof);
+  if(v===0){R(28,8,8,10,wall);R(27,6,10,2,roof);R(30,10,4,4,'#f6f1e3');R(31.5,11,1,2,'#1d1816');}
+  if(v===1){R(14,36-1,36,1,'#8a6a4a');for(let x=15;x<50;x+=6)R(x,32,1,4,'#8a6a4a');R(27,12,10,3,roof);}
+  if(v===2){R(14,18,36,2,'#4f8a86');R(14,26,36,1,'#4f8a86');}
+  R(48,3,1,12,'#55534a');R(49,3,5,3,'#c9a24a');[16,21,39,44].forEach(x=>{R(x,21,3,4,'#cfe0ea');R(x,28,3,4,'#cfe0ea')});R(29,27,6,9,v===2?'#2f3a52':'#5a3b26');R(27,35,10,1,'#d8d2c4');R(25,19+(v===2?1:0),14,3,'#f6f1e3');}
+ if(s.t==='dist'){R(12,24,40,12,'#d9cbb0');R(11,23,42,1,'#8a8778');R(15,27,10,4,'#cfe0ea');R(39,27,10,4,'#cfe0ea');R(29,28,6,8,'#4f8a86');R(20,18,1,5,'#55534a');R(16,14,7,2,'#f6f1e3');R(15,16,9,2,'#f6f1e3');R(17,18,5,1,'#d8d2c4');R(44,6,1,17,'#55534a');R(42,9,5,1,'#55534a');R(43,13,3,1,'#55534a');R(27,25,10,2,'#2f3a52');R(54,30,3,6,'#c0643c');R(53,29,5,1,'#93492a');}
+ if(s.t==='tut'){R(0,18,14,18,'#cbbd9f');R(50,16,14,20,'#b9c4c0');R(16,14,32,22,'#e6d3b0');R(15,12,34,3,'#c0643c');R(18,16,28,4,'#2f3a52');R(20,17.5,24,1,'#f6f1e3');for(let i=0;i<16;i++)R(16+2*i,21,2,3,i%2?(s.v?'#c0643c':'#4f8a86'):'#f6f1e3');R(19,25,16,9,'#cfe0ea');R(21,31,5,1,'#8a5a3a');R(28,31,5,1,'#8a5a3a');R(22,29,2,2,'#5a3b26');R(29,29,2,2,'#2e211a');R(38,25,7,11,'#4f8a86');R(43,30,1,1,'#c9a24a');}
+ const pu=1.35*u/4*1.0;let x=2*u;
+ s.ppl.forEach(([r,b],i)=>{o+=sprite(r,b,(2+i*7)*u,(H-1)*u-27*pu*1.5,pu*1.5)});
+ if(s.k>s.ppl.length){const x=(2+s.ppl.length*7)*u+4,y=(H-6)*u;o+=`<rect x="${x}" y="${y}" width="${5.5*u}" height="${4*u}" fill="#fff" stroke="#1d1816" stroke-width="2"/><text x="${x+2.75*u}" y="${y+2.9*u}" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="${2.6*u}">+${s.k-s.ppl.length}</text>`;}
+ return `<svg viewBox="0 0 ${W*u} ${H*u}" width="100%" shape-rendering="crispEdges">${o}</svg>`;
+}
+/* ---- S-b iso ---- */
+function iso(s){
+ const T=11;const P=(x,y,z)=>[(x-y)*T+200,(x+y)*T/2-z*T+40];let o='';
+ const poly=(pts,c)=>{o+=`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${c}" stroke="${shadeC(c,-.35)}" stroke-width="1"/>`};
+ const ground={metro:'#b9b6ad',regional:'#8fb06e',remote:'#c86a3c'}[s.l];
+ poly([P(0,0,0),P(14,0,0),P(14,14,0),P(0,14,0)],ground);
+ const box=(x,y,z,w,d,h,c)=>{poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],shadeC(c,.15));poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],c);poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shadeC(c,-.25));};
+ if(s.l==='regional'){box(1,1,0,1,1,3,'#ece6d8');box(0,0,3,3,3,2,'#7e9a6a');}
+ if(s.l==='metro'){box(0,0,0,3,2,6,'#c3c8cc');}
+ if(s.l==='remote'){box(12,1,0,1,1,6,'#8a8778');}
+ if(s.t==='trad'){box(3,4,0,9,4,4,'#a8553f');box(3,8,0,4,4,4,'#a8553f');box(6,5,4,2,2,3,'#a8553f');box(5.6,4.6,7,2.8,2.8,0.6,'#4a4f5c');}
+ if(s.t==='dist'){box(3,5,0,9,5,2,'#d9cbb0');box(5,6,2,1,1,1,'#55534a');box(4,5.5,3,3,2,0.5,'#f6f1e3');box(10,6,2,0.4,0.4,5,'#55534a');}
+ if(s.t==='tut'){box(5,5,0,5,5,5,'#e6d3b0');box(5,10,2.5,5,1,0.4,'#4f8a86');box(5,5,5,5,5,0.5,'#c0643c');}
+ s.ppl.forEach((p,i)=>{const [a,b]=P(4+i*1.4,13,0);o+=`<rect x="${a-2}" y="${b-7}" width="4" height="7" fill="${CLOTHES[p[0]].T||CLOTHES[p[0]].U||CLOTHES[p[0]].A}"/><rect x="${a-2}" y="${b-10}" width="4" height="3" fill="${BODIES[p[1]].S}"/>`;});
+ return `<svg viewBox="40 -10 320 210" width="100%">${o}</svg>`;
+}
+/* ---- S-c crest ---- */
+function crest(s){
+ const band={metro:'#4b5163',regional:'#7e9a6a',remote:'#c0643c'}[s.l];
+ const shape={trad:'M60 14h120v70c0 40-30 62-60 74-30-12-60-34-60-74z',dist:'M120 12l64 36v58l-64 52-64-52V48z',tut:'M58 20h124v110H58z'}[s.t];
+ const ini=s.n.split(' ').filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('');
+ return `<svg viewBox="0 0 240 190" width="100%"><path d="${shape}" fill="#f6f1e3" stroke="#1d1816" stroke-width="4"/><clipPath id="c${ini}${s.t}"><path d="${shape}"/></clipPath><rect x="0" y="92" width="240" height="22" fill="${band}" clip-path="url(#c${ini}${s.t})"/><text x="120" y="78" text-anchor="middle" font-family="STIX Two Text" font-size="44" font-weight="600" fill="#1d1816">${ini}</text><path d="M24 160h192l-12 12 12 12H24l12-12z" fill="#c9a24a" stroke="#1d1816" stroke-width="3"/><text x="120" y="177" text-anchor="middle" font-family="JetBrains Mono" font-size="${s.n.length>20?8.5:10}" font-weight="700" letter-spacing="1">${s.n.toUpperCase()}</text></svg>`;
+}
+const card=(s,art)=>`<div class="card">${art}<div class="nm"><b>${s.n}</b><span>${TYPE[s.t]} · ${s.l} · ${s.k} ppl</span></div></div>`;
+sa.innerHTML=SCH.map(s=>card(s,facade(s,5))).join('');
+sb.innerHTML=SCH.map(s=>card(s,iso(s))).join('');
+sc.innerHTML=SCH.map(s=>card(s,crest(s))).join('');
+const RK=[['Ch 1 · high risk','high'],['Ch 2 · medium risk','medium'],['Ch 3 · low risk','low']];
+st.innerHTML=RK.map(([t,r],i)=>{const ss=SCH.filter(s=>s.risk===r);return `<div class="scol${i===0?' next':''}"><h4><span>${t}</span><span>${ss.length} schools · ${ss.reduce((a,s)=>a+s.k,0)} ppl</span></h4><div class="in">${ss.map(s=>card(s,crest(s))).join('')}</div></div>`}).join('');
+</script></body></html>
