@@ -1,7 +1,7 @@
 // spec: P2-M1-05 (data). The navigation lives in day.ts.
 
 /** Room the comic panel draws behind the person. */
-export type Place = "staff" | "home" | "desk" | "office";
+export type Place = "class" | "staff" | "home" | "desk" | "office";
 /** Line icons on choice buttons (bubbles use pixel icons). */
 export type ChoiceIcon = "look" | "talk" | "pen" | "ai" | "report" | "people" | "meeting" | "rest" | "moon";
 
@@ -27,7 +27,7 @@ export interface Moment {
 export const MOMENTS: readonly Moment[] = [
   // ---- teacher ----
   {
-    id: "t-330", role: "teacher", slot: 0, time: "3:30 pm", place: "staff", title: "The bell's gone",
+    id: "t-330", role: "teacher", slot: 0, time: "3:30 pm", place: "class", title: "The bell's gone",
     choices: [
       { id: "look", label: "Look over the class's work", icon: "look", next: "t-600-class" },
       { id: "talk", label: "Chat in the staffroom", icon: "talk", next: "t-600-staff" },

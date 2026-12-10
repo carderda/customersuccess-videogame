@@ -65,6 +65,21 @@ describe("end-of-sweep outputs", () => {
     expect(d.actions[0]!.text).toMatch(/AI-marking walkthrough/);
   });
 
+  it("[P2-M1-07] gaps of the same kind become one action for everyone who has them", () => {
+    const d = buildDigest(src, playSweep("risk").g);
+    const why = d.actions.filter((a) => a.from.kind === "gap" && /mark at night/.test(a.text));
+    expect(why).toHaveLength(1);
+    expect([...why[0]!.people].sort()).toEqual(["callum", "dana", "ines", "marco", "priya"]);
+    expect(why[0]!.text).toBe("Ask Dana, Priya, Callum, Ines and Marco why they mark at night");
+    expect(new Set(d.actions.map((a) => a.text)).size).toBe(d.actions.length);
+  });
+
+  it("[P2-M1-07] a group spanning risk levels says so instead of claiming the highest", () => {
+    const d = buildDigest(src, playSweep("location").g);
+    const mixed = d.actions.find((a) => a.people.includes("noor") && a.people.includes("marco"))!;
+    expect(mixed.riskMix).toBe("high + low");
+  });
+
   it("[P2-M1-07] dropped proposals stay out of the insights and actions", () => {
     const d = buildDigest(src, playSweep("risk", () => false).g);
     expect(d.insights.every((i) => i.source === "you-noticed")).toBe(true);
