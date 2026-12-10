@@ -40,6 +40,7 @@ export interface Digest {
 }
 
 const ACTION_TEXT: Record<string, (names: string, p: Proposal) => string> = {
+  parents_ask_about_ai: (n) => `Send ${n} the parent FAQ on how the AI is used`,
   marks_after_9pm: (n) => `Offer an AI-marking walkthrough to ${n}`,
   asks_ai_before_teacher: (n) => `Show ${n} what their students ask the AI`,
   patchy_internet_at_home: (n, p) => (p.scope === "class" ? `Send ${n} the offline-upload guide for their classes` : `Send ${n} the offline-upload guide`),
@@ -68,7 +69,7 @@ const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1
 export function buildDigest(src: Source, g: Game): Digest {
   const people = src.listPeople();
   const person = (id: string) => people.find((p) => p.id === id)!;
-  const first = (id: string) => (person(id).name.startsWith("Mr ") ? person(id).name : person(id).name.split(" ")[0]!);
+  const first = (id: string) => (/^(Mr|Ms|Mrs|Dr) /.test(person(id).name) ? person(id).name : person(id).name.split(" ")[0]!);
   const riskOf = (id: string) => RISK_WEIGHT[src.listAccounts().find((a) => a.id === person(id).accountId)!.attributes.risk];
 
   const insights: Insight[] = [];

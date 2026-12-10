@@ -45,6 +45,11 @@ describe("seed coverage", () => {
     });
   }
 
+  it("[P2-M1-02] every lens grouping (chapter) has at least one planted shared trait", () => {
+    for (const lens of LENSES) for (const group of new Set(src.listAccounts().map((a) => a.attributes[lens])))
+      expect(plantedPatterns.some((p) => p.lens === lens && p.group === group), `${lens}:${group}`).toBe(true);
+  });
+
   it("[P2-M1-02] the shared traits in the data are exactly the planted patterns (no accidental ones)", () => {
     expect(holdingTraits(src).map(patternKey).sort()).toEqual(plantedPatterns.map(patternKey).sort());
   });

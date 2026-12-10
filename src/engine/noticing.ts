@@ -4,9 +4,10 @@ import type { Chapter } from "./sweep";
 
 /** Which time column (0–2) the trait shows up in on the comic page; drives the proof grid. */
 const TRAITS: Record<string, { teacher?: { self?: string; class?: string }; admin?: { self?: string }; slot: 0 | 1 | 2 }> = {
+  parents_ask_about_ai: { teacher: { self: "Parents keep asking teachers about the AI" }, slot: 0 },
   marks_after_9pm: { teacher: { self: "Teachers mark after 9pm" }, slot: 2 },
   asks_ai_before_teacher: { teacher: { class: "Most of their students ask the AI before the teacher" }, slot: 1 },
-  patchy_internet_at_home: { teacher: { self: "Teachers have patchy internet at home", class: "Most of their students have patchy internet at home" }, slot: 1 },
+  patchy_internet_at_home: { teacher: { self: "Teachers themselves have patchy internet at home", class: "Most of their students have patchy internet at home" }, slot: 1 },
   works_offline_first: { teacher: { self: "Teachers work offline first", class: "Most of their students work offline first" }, slot: 1 },
   renewal_owner_unclear: { admin: { self: "Admins aren't sure who signs the renewal" }, slot: 0 },
   trusts_platform: { admin: { self: "Admins trust the platform" }, slot: 0 },

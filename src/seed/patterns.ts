@@ -20,6 +20,7 @@ export const plantedPatterns: readonly PlantedPattern[] = [
   { lens: "risk", group: "high", role: "teacher", scope: "self", key: "marks_after_9pm", value: "yes" },
   { lens: "risk", group: "medium", role: "teacher", scope: "class", key: "asks_ai_before_teacher", value: "yes" },
   { lens: "risk", group: "low", role: "admin", scope: "self", key: "renewal_owner_unclear", value: "yes" },
+  { lens: "location", group: "metro", role: "teacher", scope: "self", key: "parents_ask_about_ai", value: "yes" },
   { lens: "location", group: "regional", role: "teacher", scope: "self", key: "patchy_internet_at_home", value: "yes" },
   { lens: "location", group: "regional", role: "teacher", scope: "class", key: "patchy_internet_at_home", value: "yes" },
   { lens: "location", group: "remote", role: "teacher", scope: "class", key: "works_offline_first", value: "yes" },

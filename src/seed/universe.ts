@@ -48,6 +48,7 @@ type Row = [string, string, string, Confidence];
 const authored: Record<string, Row[]> = {
   // Kestrel Bay (high risk, metro, traditional)
   dana: [
+    ["parents_ask_about_ai", "yes", "check-in notes", 2],
     ["marks_after_9pm", "yes", "usage log", 3],
     ["late_night_logins", "14 of the last 20 nights", "usage log", 3],
     ["ai_marking_trial", "not started", "feature flags", 4],
@@ -55,6 +56,7 @@ const authored: Record<string, Row[]> = {
     ["worry", "report-card deadline in 2 weeks", "check-in notes", 2],
   ],
   priya: [
+    ["parents_ask_about_ai", "yes", "check-in notes", 2],
     ["marks_after_9pm", "yes", "usage log", 3],
     ["late_night_logins", "11 of the last 20 nights", "usage log", 3],
     ["ai_marking_trial", "trialled once, stopped", "feature flags", 3],
@@ -94,12 +96,14 @@ const authored: Record<string, Row[]> = {
   ],
   // Banksia Heights (medium risk, metro, traditional)
   kofi: [
+    ["parents_ask_about_ai", "yes", "check-in notes", 2],
     ["marks_after_9pm", "no", "usage log", 3],
     ["ai_marking_trial", "using", "feature flags", 4],
     ["proud_of", "students ask better questions", "check-in notes", 2],
     ["why_marks_late", "doesn't: marks in a free period", "check-in notes", 2],
   ],
   elena: [
+    ["parents_ask_about_ai", "yes", "check-in notes", 2],
     ["marks_after_9pm", "no", "usage log", 2],
     ["ai_marking_trial", "using", "feature flags", 4],
     ["proud_of", "Year 7s finished the fractions unit early", "check-in notes", 1],

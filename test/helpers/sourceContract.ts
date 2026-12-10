@@ -46,6 +46,12 @@ export function sourceContract(name: string, makeSource: () => Source) {
       expect(src.getProfile(id)!.facts.length).toBe(profile.facts.length);
     });
 
+    it("[P2-M1-01] event lists are read-only too", () => {
+      const src = makeSource();
+      const id = src.listPeople()[0]!.id;
+      expect(() => (src.listEvents(id) as unknown[]).push({})).toThrow(TypeError);
+    });
+
     it("[P2-M1-01] the interface has no write path", () => {
       const src = makeSource() as unknown as Record<string, unknown>;
       const methods = Object.keys(Object.getPrototypeOf(src) ?? {}).concat(Object.keys(src));

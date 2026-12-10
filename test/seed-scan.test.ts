@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,8 +13,17 @@ describe("seed scan: no real data", () => {
   it("[P2-M1-02] contains no email addresses", () => {
     expect(seedText).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
   });
-  it("[P2-M1-02] contains no edexia strings", () => {
-    expect(seedText.toLowerCase()).not.toContain("edexia");
+  // The company's name, built from parts so this file never contains it. SPEC.md may name it (Carson, 10 Dec 2026).
+  const COMPANY = ["ed", "ex", "ia"].join("");
+  it("[P2-M1-02] no tracked file except SPEC.md contains the company's name or an email address", () => {
+    const root = join(__dirname, "..");
+    const files = execSync("git ls-files", { cwd: root, encoding: "utf8" }).split("\n").filter((f) => f && f !== "SPEC.md" && f !== "package-lock.json" && !/\.(png|jpg|ico)$/.test(f));
+    expect(files.length).toBeGreaterThan(20);
+    for (const f of files) {
+      const text = readFileSync(join(root, f), "utf8");
+      expect(text.toLowerCase().includes(COMPANY), f).toBe(false);
+      expect(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.(com|org|net|edu|ai|io|au)\b/.test(text), f).toBe(false);
+    }
   });
   it("[P2-M1-02] contains no URLs, domains or phone numbers", () => {
     expect(seedText).not.toMatch(/https?:\/\/|www\.|\.(com|au|org|edu|net)\b/i);

@@ -99,7 +99,7 @@ export function bubble(k: IconKind, cx: number, cy: number, size: number, state:
   const dark = state === "popped" || state === "lit";
   const fill = dark ? (gap ? "#e9e6da" : "#14161a") : "#fff";
   const ic = dark && !gap ? "#fff" : gap ? "#8a8778" : "#14161a";
-  let s = `<g${state === "faded" ? ' opacity=".3"' : ""}${id ? ` data-bubble="${esc(id)}" class="bub" role="button" tabindex="0"` : ""}>`;
+  let s = `<g${state === "faded" ? ' opacity=".3"' : ""}${id ? ` data-bubble="${esc(id)}" class="bub" role="button" tabindex="0" aria-label="${gap ? "Unknown: tap to log the gap" : `${k} thought: tap to read`}"` : ""}>`;
   if (!gap && state !== "faded") s += `<rect x="${x + 3}" y="${y + 3}" width="${w}" height="${w}" fill="#14161a"/>`;
   s += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${fill}" stroke="${gap ? "#8a8778" : "#14161a"}" stroke-width="2"${gap ? ' stroke-dasharray="5 4"' : ""}/>`;
   s += icon(k, x + p * 2, y + p * 2, p, ic);

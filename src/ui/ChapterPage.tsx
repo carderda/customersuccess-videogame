@@ -121,6 +121,8 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
           );
         })}
       </div>
+      <div className="pagewrap">
+      {!submitted && <div className="note" style={{ margin: "-6px 0 14px" }}>The key unlocks at the end of the chapter, after you write what you noticed.</div>}
       <div className="page">
         <div />
         {["Moment 1", "Moment 2", "Moment 3"].map((h) => <div key={h} className="hd">{h}</div>)}
@@ -158,6 +160,7 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
           ];
         })}
       </div>
+      </div>
 
       {complete && (
         <div className="notice">
@@ -186,7 +189,14 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
               const sel = !!hl && "proposal" in hl && hl.proposal.id === p.id;
               return (
                 <div key={p.id} className={`prop${sel ? " sel" : ""}`}>
-                  <button className="lab" onClick={() => setHl(sel ? null : { proposal: p })} title="Show on the page">
+                  <button
+                    className="lab"
+                    title="Show on the page"
+                    onClick={() => {
+                      setHl(sel ? null : { proposal: p });
+                      if (!sel) requestAnimationFrame(() => document.querySelector(".pc.hit")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+                    }}
+                  >
                     <b>{p.label}</b>
                     <small>{p.holders.length} of {p.of} {p.role}s · {sel ? "shown on the page" : "tap to show on the page"}</small>
                   </button>

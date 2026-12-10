@@ -20,6 +20,6 @@ export function seedSource(): Source {
     listPeople: () => people,
     listClasses: () => classes,
     getProfile: (personId: string) => profiles.get(personId),
-    listEvents: (personId: string) => events.filter((e) => e.personId === personId),
+    listEvents: (personId: string) => freeze(events.filter((e) => e.personId === personId)),
   });
 }

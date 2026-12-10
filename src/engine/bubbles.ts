@@ -47,6 +47,7 @@ function countOf(kind: Exclude<BubbleKind, "gap">, { facts, size }: { facts: Fac
 }
 
 const TEACHER: Rule[] = [
+  { id: "parents", moments: ["t-330"], build: (c) => (c.fact("parents_ask_about_ai")?.value === "yes" ? thought("worry", "Parents keep asking me about the AI", [c.fact("parents_ask_about_ai")!]) : null) },
   { id: "pride", moments: ["t-330"], build: (c) => (c.fact("proud_of") ? thought("pride", `Proud: ${c.fact("proud_of")!.value}`, [c.fact("proud_of")!]) : null) },
   {
     id: "ai-marking",
@@ -86,7 +87,7 @@ const TEACHER: Rule[] = [
     moments: ["t-600-class"],
     build: (c) => {
       const { facts, size } = c.classFacts("homework_time");
-      return facts.length < size ? { gap: `When do ${size - facts.length} of ${c.first}'s students do homework?` } : null;
+      return facts.length < size ? { gap: `When do ${size - facts.length} of ${c.first}'s ${size} students do homework?` } : null;
     },
   },
   {
@@ -157,7 +158,7 @@ const ADMIN: Rule[] = [
   { id: "school-net", moments: ["a-1530-quiet"], build: (c) => countOf("worry", c.schoolFacts("student", "patchy_internet_at_home"), "students have patchy internet at home", 3) },
 ];
 
-const firstName = (p: Person) => (p.name.startsWith("Mr ") || p.name.startsWith("Ms ") ? p.name : p.name.split(" ")[0]!);
+const firstName = (p: Person) => (/^(Mr|Ms|Mrs|Dr) /.test(p.name) ? p.name : p.name.split(" ")[0]!);
 
 /** The bubbles over a teacher or admin at a day moment. Pure and deterministic. */
 export function bubbles(src: Source, personId: string, momentId: string): Bubble[] {

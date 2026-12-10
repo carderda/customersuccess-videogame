@@ -35,6 +35,6 @@ export class StubSource implements Source {
     return this.profiles[personId];
   }
   listEvents(_personId: string): readonly Event[] {
-    return [];
+    return freeze([]);
   }
 }
