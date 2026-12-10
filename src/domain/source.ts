@@ -1,4 +1,4 @@
-import type { Account, Event, Person, Profile } from "./types";
+import type { Account, Event, Person, Profile, SchoolClass } from "./types";
 
 /**
  * The only way the game reads data. Read-only by design: there is no write method,
@@ -8,6 +8,7 @@ import type { Account, Event, Person, Profile } from "./types";
 export interface Source {
   listAccounts(): readonly Account[];
   listPeople(): readonly Person[];
+  listClasses(): readonly SchoolClass[];
   getProfile(personId: string): Profile | undefined;
   listEvents(personId: string): readonly Event[];
 }

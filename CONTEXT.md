@@ -14,3 +14,6 @@ Words in the code and UI mean exactly this. "Not" lists words to avoid.
 - **Digest**: end-of-chapter and end-of-sweep patterns the team can act on.
 - **Account**: one school (or centre). Lenses group accounts. (not "customer" in code)
 - **Source**: the read-only interface the game reads profiles, accounts and events through. The seed is the first source.
+- **Class**: the one class a teacher has on the platform, 15–20 students.
+- **Student**: anonymous record in a class. Never playable; a student's facts are evidence in the teacher's and admin's bubbles.
+- **Playable person**: a teacher or admin; the only people the player visits.

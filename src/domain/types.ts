@@ -24,6 +24,16 @@ export interface Person {
   readonly name: string;
   readonly role: Role;
   readonly accountId: string;
+  /** Students only: the class they belong to. */
+  readonly classId?: string;
+}
+
+/** The one class a teacher has on the platform (15–20 anonymous students). */
+export interface SchoolClass {
+  readonly id: string;
+  readonly name: string;
+  readonly teacherId: string;
+  readonly accountId: string;
 }
 
 /** One thing the data says about a person, with where it came from and how sure it is. */

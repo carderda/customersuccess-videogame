@@ -13,10 +13,12 @@ export function seedSource(): Source {
       freeze({ person, facts: universe.facts.filter((f) => f.personId === person.id).map((f) => ({ ...f })) }),
     ]),
   );
+  const classes = freeze(universe.classes.map((c) => ({ ...c })));
   const events = freeze(universe.events.map((e) => ({ ...e })));
   return freeze({
     listAccounts: () => accounts,
     listPeople: () => people,
+    listClasses: () => classes,
     getProfile: (personId: string) => profiles.get(personId),
     listEvents: (personId: string) => events.filter((e) => e.personId === personId),
   });

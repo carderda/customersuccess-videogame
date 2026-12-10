@@ -52,6 +52,22 @@ export function sourceContract(name: string, makeSource: () => Source) {
       for (const m of methods) expect(m).not.toMatch(/^(set|write|update|save|put|add|delete|remove)/i);
     });
 
+    it("[P2-M1-01] every student belongs to a class whose teacher is in the same school", () => {
+      const src = makeSource();
+      const people = src.listPeople();
+      const classes = src.listClasses();
+      for (const c of classes) {
+        const t = people.find((p) => p.id === c.teacherId);
+        expect(t?.role).toBe("teacher");
+        expect(t?.accountId).toBe(c.accountId);
+      }
+      for (const s of people.filter((p) => p.role === "student")) {
+        const c = classes.find((k) => k.id === s.classId);
+        expect(c).toBeDefined();
+        expect(c!.accountId).toBe(s.accountId);
+      }
+    });
+
     it("[P2-M1-01] unknown person gives no profile and no events", () => {
       const src = makeSource();
       expect(src.getProfile("nobody")).toBeUndefined();
