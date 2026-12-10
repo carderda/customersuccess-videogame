@@ -65,3 +65,10 @@ export function visit(s: Sweep, personId: string): Sweep {
   if (!cur || !cur.personIds.includes(personId)) throw new Error(`${personId} is not in the current chapter`);
   return { ...s, visited: new Set([...s.visited, personId]) };
 }
+
+const GROUP_LABEL: Record<string, string> = {
+  high: "High risk", medium: "Medium risk", low: "Low risk",
+  metro: "Metro", regional: "Regional", remote: "Remote",
+  traditional: "Traditional", "distance-ed": "Distance ed", tutoring: "Tutoring",
+};
+export const chapterLabel = (c: Chapter): string => GROUP_LABEL[c.group] ?? c.group;
