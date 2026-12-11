@@ -1,12 +1,12 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import { bubbles, moodOf } from "../engine/bubbles";
-import { currentMoment, dayMap, type Day } from "../engine/day";
+import { currentMoment, dayTrail, type Day } from "../engine/day";
 import { chooseOption, decideProposal, enterPerson, pendingNoticing, schoolSignals, submitChapterNote, tapBubble, type Game } from "../engine/game";
 import { momentById, type Place } from "../engine/moments";
 import { proposalsOf, type Noticing, type Proposal } from "../engine/noticing";
 import { chapterLabel, currentChapter, isChapterComplete, LENS_LABEL, progress, type Chapter } from "../engine/sweep";
 import { bodyOf, iconSvg, lineIcon, scene, type BubbleState, type IconKind, type Prop } from "./art";
-import { choiceIcon, DayMapSvg, PictureCard, RenewalTrack } from "./Look";
+import { choiceIcon, ChoiceTrail, PictureCard, RenewalTrack } from "./Look";
 import { Svg } from "./Svg";
 import { account, crowdOf, facadeFor, person, src, staffOf, TYPE_WORD } from "./world";
 
@@ -149,7 +149,7 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
                 <div key={`${p.id}-who`} className="who">
                   {p.name}
                   <small>{p.role}{p.role === "teacher" ? ` · ${src.listClasses().find((c) => c.teacherId === p.id)?.name ?? ""}` : ""}</small>
-                  <DayMapSvg map={dayMap(p.role as "teacher" | "admin", dayOf(g, p.id))} />
+                  <ChoiceTrail trail={dayTrail(dayOf(g, p.id))} name={p.name.split(" ")[0]!} />
                   {canEnter(p.id) && <button className="btn" onClick={() => update((cur) => enterPerson(cur, p.id))}>Step in</button>}
                 </div>,
                 ...([0, 1, 2] as const).map((s) => <div key={`${p.id}-${s}`} style={{ display: "contents" }}>{panel(p.id, s)}</div>),
