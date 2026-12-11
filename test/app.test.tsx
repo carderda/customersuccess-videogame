@@ -223,6 +223,19 @@ describe("map signals", () => {
     }
   });
 
+  it("[P2-M3-04] smoke rises from the top right like the fire: its first two puffs stay inside the school's right wall", () => {
+    render(<App />);
+    const frame = document.querySelector(".sch .frame")!;
+    const wall = Number(frame.getAttribute("x")) + Number(frame.getAttribute("width")); // right wall
+    for (const m of document.querySelectorAll('.sch [data-signal="smoke"]')) {
+      const [tx] = m.parentElement!.getAttribute("transform")!.match(/-?[\d.]+/g)!.map(Number);
+      const fire = Number(document.querySelector('.sch [data-signal="fire"]')!.parentElement!.getAttribute("transform")!.match(/-?[\d.]+/g)![0]);
+      expect(tx, "same x as the fire").toBe(fire);
+      const puffs = [...m.querySelectorAll(":scope > g")];
+      for (const g of puffs.slice(0, 2)) for (const r of g.querySelectorAll("rect")) expect(tx! + Number(r.getAttribute("x")) + Number(r.getAttribute("width"))).toBeLessThanOrEqual(wall);
+    }
+  });
+
   it("[P2-M3-04] the flame has a red edge, orange body and yellow core; the smoke is three soft puffs, each paler than the last", () => {
     render(<App />);
     const fire = document.querySelector('[data-signal="fire"]')!;

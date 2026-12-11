@@ -166,7 +166,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
                 <rect className="frame" x={-3} y={-3} width={108} height={76} fill="#fff" stroke="#14161a" strokeWidth={2} />
                 <g style={{ filter: `brightness(${1 - night * 0.6})` }} dangerouslySetInnerHTML={{ __html: facades[a.id]! }} />
                 {a.attributes.risk === "high" && <g transform="translate(78 -37)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(4) }} /></g>}
-                {a.attributes.risk === "medium" && <g transform="translate(8 -58) scale(-1 1)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
+                {a.attributes.risk === "medium" && <g transform="translate(78 -58)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
                 <rect x={-3} y={75} width={108} height={6 + lines.length * 12 + 15} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
                 {lines.map((ln, k) => <text key={k} x={51} y={88 + k * 12} textAnchor="middle" className="sign">{ln}</text>)}
                 {(() => {
