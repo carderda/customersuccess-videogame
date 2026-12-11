@@ -1,13 +1,14 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
-import { bubbles, type Bubble } from "../engine/bubbles";
-import { currentMoment, type Day } from "../engine/day";
-import { chooseOption, decideProposal, enterPerson, pendingNoticing, submitChapterNote, tapBubble, type Game } from "../engine/game";
+import { bubbles, moodOf } from "../engine/bubbles";
+import { currentMoment, dayMap, type Day } from "../engine/day";
+import { chooseOption, decideProposal, enterPerson, pendingNoticing, schoolSignals, submitChapterNote, tapBubble, type Game } from "../engine/game";
 import { momentById, type Place } from "../engine/moments";
 import { proposalsOf, type Noticing, type Proposal } from "../engine/noticing";
 import { chapterLabel, currentChapter, isChapterComplete, LENS_LABEL, progress, type Chapter } from "../engine/sweep";
-import { bodyOf, iconSvg, lineIcon, scene, type BubbleState, type IconKind } from "./art";
+import { bodyOf, iconSvg, lineIcon, scene, type BubbleState, type IconKind, type Prop } from "./art";
+import { choiceIcon, DayMapSvg, PictureCard, RenewalTrack } from "./Look";
 import { Svg } from "./Svg";
-import { account, confDots, crowdOf, facadeFor, person, src, staffOf, TYPE_WORD } from "./world";
+import { account, crowdOf, facadeFor, person, src, staffOf, TYPE_WORD } from "./world";
 
 const FX: Record<Place, number> = { class: 54, staff: 34, home: 42, desk: 10, office: 40 };
 const KINDS: IconKind[] = ["time", "ai", "trust", "worry", "pride", "gap"];
@@ -15,10 +16,8 @@ type Highlight = { kind: IconKind } | { proposal: Proposal } | null;
 
 const dayOf = (g: Game, id: string): Day | undefined => (g.active?.personId === id ? g.active : g.days[id]);
 
-function evidenceLine(b: Bubble): string {
-  const sources = [...new Set(b.evidence.map((f) => f.source))].join(", ");
-  return `${b.evidence.length > 1 ? `${b.evidence.length} records · ` : ""}${sources} · conf ${confDots(b.confidence!)}`;
-}
+/** Situation props per moment: the story told without words. */
+const PROPS: Record<string, Prop[]> = { "t-600-class": ["phone"], "t-940-hand": ["marking", "lateClock"], "t-940-ai": ["lateClock"] };
 
 /** update(fn) applies fn to the LATEST game state, so quick successive clicks never overwrite each other. */
 export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn: (g: Game) => Game) => void; index: number; onNext: () => void }) {
@@ -49,13 +48,14 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
     const p = person(id);
     const isNow = g.active?.personId === id && g.active.current === mid;
     const lit = hl && "proposal" in hl && hl.proposal.holders.includes(id) && hl.proposal.slot === slot;
-    const bs = bubbles(src, id, mid).map((b) => {
+    const raw = bubbles(src, id, mid);
+    const bs = raw.map((b) => {
       const popped = g.popped.includes(`${id}|${b.id}`);
       let s: BubbleState = popped ? "popped" : "idle";
       if (hl && "kind" in hl) s = b.kind === hl.kind ? "lit" : "faded";
       return { k: b.kind as IconKind, s, id: isNow ? b.id : undefined };
     });
-    const html = scene({ u: 3, W: 92, H: 50, room: m.place, role: p.role as "teacher" | "admin", body: bodyOf(id), fx: FX[m.place], bsize: 24, bubbles: bs, crowd: m.place === "class" ? crowdOf(id) : undefined });
+    const html = scene({ u: 3, W: 92, H: 50, room: m.place, role: p.role as "teacher" | "admin", body: bodyOf(id), fx: FX[m.place], bsize: 24, bubbles: bs, crowd: m.place === "class" ? crowdOf(id) : undefined, mood: moodOf(raw.filter((b) => g.popped.includes(`${id}|${b.id}`))), props: PROPS[mid] });
     return (
       <div key={slot} className={`pc${isNow ? " now" : ""}${lit ? " hit" : ""}`} onClick={isNow ? onTap : undefined} onKeyDown={isNow ? onTap : undefined}>
         <span className="t">{m.time} · {m.place === "class" ? "classroom" : m.place === "desk" ? "desk" : m.place}</span>
@@ -64,36 +64,34 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
     );
   }
 
-  function gutter(id: string) {
-    const day = g.active!;
-    const m = currentMoment(day)!;
-    const all = bubbles(src, id, m.id);
-    const popped = all.filter((b) => g.popped.includes(`${id}|${b.id}`));
+  /** Pictures of what the player popped, under the moment they came from; the active person also gets the choices. */
+  function strip(id: string) {
+    const day = dayOf(g, id)!;
+    const active = g.active?.personId === id;
+    const m = active ? currentMoment(day) : undefined;
+    const cells = ([0, 1, 2] as const).map((slot) => {
+      const mid = day.path[slot];
+      const popped = mid ? bubbles(src, id, mid).filter((b) => g.popped.includes(`${id}|${b.id}`)) : [];
+      return <div key={slot} className="cell">{popped.map((b) => <PictureCard key={b.id} b={b} personId={id} />)}</div>;
+    });
+    const poppedNow = m ? bubbles(src, id, m.id).filter((b) => g.popped.includes(`${id}|${b.id}`)).length : 0;
     return (
-      <div className="gut" aria-live="polite">
-        <div className="mt">[{m.time} · {m.title}]</div>
-        {popped.length === 0 && <div className="note">Tap the bubbles over {person(id).name.split(" ")[0]} to see what's on their mind.</div>}
-        {popped.map((b) =>
-          b.gap ? (
-            <div key={b.id} className="ev gapcard">
-              <Svg inline html={iconSvg("gap", 2, "#8a8778")} />
-              <div><div className="f">{b.gap.question}</div><div className="meta">gap · nothing in the data says · logged ✓</div></div>
-            </div>
-          ) : (
-            <div key={b.id} className="ev">
-              <Svg inline html={iconSvg(b.kind as IconKind, 2)} />
-              <div><div className="f">“{b.thought}”</div><div className="meta">↳ {evidenceLine(b)}</div></div>
-            </div>
-          ),
+      <div className={active ? "gut" : "strip"} aria-live={active ? "polite" : undefined}>
+        <div className="cells">{cells}</div>
+        {m && (
+          <div className="choices">
+            {poppedNow === 0 ? (
+              <span className="note">Tap the bubbles over {person(id).name.split(" ")[0]}</span>
+            ) : (
+              <span className="q"><Svg inline html={lineIcon("arrow", 18)} /></span>
+            )}
+            {m.choices.map((c) => (
+              <button key={c.id} className="ib" title={c.label} aria-label={`${c.short}: ${c.label}`} disabled={poppedNow === 0} onClick={() => update((cur) => chooseOption(cur, c.id))}>
+                <Svg inline html={choiceIcon(c.icon)} /><span>{c.short}</span>
+              </button>
+            ))}
+          </div>
         )}
-        <div className="choices">
-          <span className="cap" style={{ color: "#55534a" }}>{popped.length ? "What next?" : `Pop a bubble first (${all.length} here)`}</span>
-          {m.choices.map((c) => (
-            <button key={c.id} className="btn" disabled={popped.length === 0} onClick={() => update((cur) => chooseOption(cur, c.id))}>
-              <Svg inline html={lineIcon(c.icon)} /> {c.label}
-            </button>
-          ))}
-        </div>
       </div>
     );
   }
@@ -108,6 +106,9 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
         <span className="lbl">Lens: {LENS_LABEL[g.lens]} › {chapterLabel(ch)}</span>
         <div className="bar" role="progressbar" aria-valuenow={progress(g.sweep)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress(g.sweep)}%` }} /></div>
         <span className="lbl">{seen} / {ch.personIds.length} here · {progress(g.sweep)}% of sweep</span>
+      </div>
+      <div className="tracks">
+        {ch.accountIds.map((aid) => <RenewalTrack key={aid} a={account(aid)} signals={schoolSignals(src, g, aid)} />)}
       </div>
       <div className="row" style={{ marginBottom: 14 }}>
         {KINDS.map((k) => {
@@ -139,7 +140,6 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
                   <span className="chip">{TYPE_WORD[a.attributes.institutionType]}</span>
                   <span className="chip">{a.attributes.location}</span>
                   <span className="chip">{a.attributes.risk} risk</span>
-                  {a.renewalInWeeks !== undefined && <span className="chip">renews in {a.renewalInWeeks} wks</span>}
                 </div>
               </div>
             </div>,
@@ -149,12 +149,14 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
                 <div key={`${p.id}-who`} className="who">
                   {p.name}
                   <small>{p.role}{p.role === "teacher" ? ` · ${src.listClasses().find((c) => c.teacherId === p.id)?.name ?? ""}` : ""}</small>
-                  {visited && <small>✓ visited</small>}
+                  <DayMapSvg map={dayMap(p.role as "teacher" | "admin", dayOf(g, p.id))} />
                   {canEnter(p.id) && <button className="btn" onClick={() => update((cur) => enterPerson(cur, p.id))}>Step in</button>}
                 </div>,
                 ...([0, 1, 2] as const).map((s) => <div key={`${p.id}-${s}`} style={{ display: "contents" }}>{panel(p.id, s)}</div>),
               ];
-              if (g.active?.personId === p.id) cells.push(<div key={`${p.id}-gutpad`} />, <div key={`${p.id}-gut`} style={{ display: "contents" }}>{gutter(p.id)}</div>);
+              const day = dayOf(g, p.id);
+              const anyPopped = g.popped.some((k) => k.startsWith(`${p.id}|`));
+              if (day && (g.active?.personId === p.id || anyPopped)) cells.push(<div key={`${p.id}-strippad`} />, <div key={`${p.id}-strip`} style={{ display: "contents" }}>{strip(p.id)}</div>);
               return cells;
             }),
           ];

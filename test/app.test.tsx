@@ -49,5 +49,34 @@ describe("fast clicks", () => {
     for (const p of document.querySelectorAll(".prop")) {
       expect([...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!.getAttribute("aria-pressed")).toBe("true");
     }
+  }, 20_000); // plays two whole chapters through the real UI: ~1.6 s locally, slower on CI runners
+});
+
+describe("show, don't say", () => {
+  it("[P2-M1-04] a popped bubble becomes a picture whose exact words and source are one focus away", () => {
+    render(<App />);
+    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
+    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
+    expect(document.querySelectorAll(".pic")).toHaveLength(0);
+    const choice = document.querySelector<HTMLButtonElement>(".gut .choices button")!;
+    expect(choice.disabled).toBe(true);
+    expect(choice.getAttribute("aria-label")).toMatch(new RegExp(`^${choice.textContent}: .{8,}`, "i"));
+    expect(choice.getAttribute("title")!.length).toBeGreaterThan(choice.textContent!.length);
+    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
+    const card = document.querySelector<HTMLButtonElement>(".pic")!;
+    expect(card).not.toBeNull();
+    expect(card.getAttribute("aria-label")).toMatch(/“.+”|\?/);
+    expect(card.getAttribute("aria-label")).toMatch(/conf|nothing in the data says/);
+    expect(card.querySelector(".tip")!.textContent).toContain(card.getAttribute("aria-label")!.split(" ↳")[0]!.split(" gap ·")[0]!);
+    expect(choice.disabled).toBe(false);
+  });
+
+  it("[P2-M1-03] each row maps the day and the header shows weeks to renewal with what was found", () => {
+    render(<App />);
+    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
+    expect(screen.getAllByRole("img", { name: "Day map: 0 of 3 moments seen" }).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
+    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
+    expect(screen.getAllByRole("img", { name: "Day map: 1 of 3 moments seen" })).toHaveLength(1);
   });
 });

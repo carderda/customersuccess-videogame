@@ -75,3 +75,17 @@ export function decideProposal(g: Game, chapterId: string, proposalId: string, c
   if (!n) throw new Error("no note for that chapter yet");
   return { ...g, noticings: { ...g.noticings, [chapterId]: decide(n, proposalId, choice) } };
 }
+
+/** Worries and gaps the player has found at one school so far: shown on its renewal track (information, not a score). */
+export function schoolSignals(src: Source, g: Game, accountId: string): { worries: number; gaps: number } {
+  const here = new Set(src.listPeople().filter((p) => p.accountId === accountId).map((p) => p.id));
+  // one per person and worry rule: a worry seen at two moments, or one citing many students, counts once
+  const worries = new Set<string>();
+  for (const key of g.popped) {
+    const [personId, bubbleId] = key.split("|") as [string, string];
+    if (!here.has(personId)) continue;
+    const b = bubbles(src, personId, bubbleId.split(":")[0]!).find((x) => x.id === bubbleId);
+    if (b?.kind === "worry") worries.add(`${personId}:${b.ruleId}`);
+  }
+  return { worries: worries.size, gaps: g.gapsMet.filter((m) => here.has(m.personId)).length };
+}
