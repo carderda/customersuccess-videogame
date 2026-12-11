@@ -51,6 +51,12 @@ export function DigestScreen({ g, onRestart }: { g: Game; onRestart: () => void 
             <div key={x.id} className="gapc"><Svg inline html={iconSvg("gap", 2, "#8a8778")} />{x.question}</div>
           ))}
           {d.gaps.length === 0 && <div className="note">You didn't tap any “?” bubbles.</div>}
+          {d.unvisited.length > 0 && (
+            <div className="unv">
+              <span className="cap">Schools not visited · {d.unvisited.length}</span>
+              {d.unvisited.map((u) => <div key={u.id} className="note">{u.name}</div>)}
+            </div>
+          )}
         </div>
         <div className="box">
           <span className="legend2 lbl">[Team insights · {d.insights.length}]</span>
