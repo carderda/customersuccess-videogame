@@ -1,35 +1,35 @@
-import { useEffect, useState } from "react";
-import { newGame, type Game } from "./engine/game";
-import type { Lens } from "./engine/sweep";
+import { useCallback, useEffect, useState } from "react";
+import { newTownGame, type Game } from "./engine/game";
 import { ChapterPage } from "./ui/ChapterPage";
+import { ClosingScreen } from "./ui/ClosingScreen";
 import { DigestScreen } from "./ui/DigestScreen";
-import { LensScreen } from "./ui/LensScreen";
+import { MapScreen } from "./ui/MapScreen";
 import { src } from "./ui/world";
 
+type View = { kind: "map" } | { kind: "school"; accountId: string } | { kind: "closing" } | { kind: "digest" };
+
+// spec: P2-M2-04 — the town map is the hub: school pages, the closing note and the digest all start from it.
 export function App() {
-  const [lens, setLens] = useState<Lens>("risk");
-  const [game, setGame] = useState<Game | null>(null);
-  const [page, setPage] = useState(0);
-  const [done, setDone] = useState(false);
+  const [game, setGame] = useState<Game>(() => newTownGame(src));
+  const [view, setView] = useState<View>({ kind: "map" });
+  const [t, setT] = useState(15.5);
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [page, done, game === null]);
+  }, [view]);
+  /** update(fn) applies fn to the LATEST game state, so quick successive clicks never overwrite each other. */
+  const update = useCallback((fn: (g: Game) => Game) => setGame((cur) => fn(cur)), []);
+  const index = view.kind === "school" ? game.sweep.chapters.findIndex((c) => c.accountIds.includes(view.accountId)) : -1;
 
   return (
     <div className="wrap">
       <h1>Customer Success Videogame</h1>
       <p className="note" style={{ margin: "0 0 26px" }}>An invented edtech world. No real people or data.</p>
-      {!game && <LensScreen lens={lens} setLens={setLens} onStart={() => { setGame(newGame(src, lens)); setPage(0); setDone(false); }} />}
-      {game && !done && (
-        <ChapterPage
-          key={page}
-          g={game}
-          update={(fn) => setGame((cur) => (cur ? fn(cur) : cur))}
-          index={page}
-          onNext={() => (page + 1 < game.sweep.chapters.length ? setPage(page + 1) : setDone(true))}
-        />
+      {view.kind === "map" && (
+        <MapScreen g={game} update={update} t={t} setT={setT} onOpen={(accountId) => setView({ kind: "school", accountId })} onFinish={() => setView({ kind: "closing" })} />
       )}
-      {game && done && <DigestScreen g={game} onRestart={() => setGame(null)} />}
+      {view.kind === "school" && index >= 0 && <ChapterPage key={view.accountId} g={game} update={update} index={index} onNext={() => setView({ kind: "map" })} />}
+      {view.kind === "closing" && <ClosingScreen g={game} update={update} onBack={() => setView({ kind: "map" })} onDigest={() => setView({ kind: "digest" })} />}
+      {view.kind === "digest" && <DigestScreen g={game} onRestart={() => { setGame(newTownGame(src)); setView({ kind: "map" }); }} />}
     </div>
   );
 }

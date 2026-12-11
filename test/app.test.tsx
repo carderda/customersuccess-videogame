@@ -7,55 +7,178 @@ afterEach(cleanup);
 // Newer Chrome returns a Promise from scrollTo; an effect must not return it.
 window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
 
+/** Opens a school's page from the town map by its name. */
+const openSchool = (name: RegExp) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** Plays everyone on the open school page: taps every bubble, takes the first choice each time. */
+function playPage() {
+  for (let guard = 0; guard < 60; guard++) {
+    if (document.querySelector(".gut")) {
+      act(() => document.querySelectorAll(".pc.now [data-bubble]").forEach((b) => fireEvent.click(b)));
+      act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!));
+      continue;
+    }
+    const step = document.querySelector<HTMLButtonElement>(".who button");
+    if (!step) return;
+    act(() => fireEvent.click(step));
+  }
+}
+const backToMap = () => act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".foot button")].find((b) => /Back to the map/.test(b.textContent!))!));
+const setClock = (h: number) => act(() => fireEvent.change(screen.getByRole("slider", { name: "Time of day" }), { target: { value: String(h) } }));
+
 describe("app walkthrough", () => {
-  it("[P2-M1-03] the player picks a lens and starts at 0% on chapter 1", () => {
+  it("[P2-M2-01] the player starts on the town map at 0%, with every school in metro, regional or remote", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("radio", { name: "Location" }));
-    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
-    expect(screen.getAllByText("Step in").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll(".map .sch")).toHaveLength(6);
+    expect(document.querySelectorAll(".map .home")).toHaveLength(18);
+    expect(screen.getByRole("button", { name: /^Kestrel Bay College: metro/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Wattle Creek School of Distance Education: remote/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(true);
   });
 });
 
-describe("fast clicks", () => {
-  it("[P2-M1-06] two quick decisions in a row both count", () => {
+describe("town map", () => {
+  it("[P2-M2-02] at 9:40 pm only the late workers' windows glow, with their evidence on focus", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("radio", { name: "Location" }));
-    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
-    // play chapters until the regional one (two proposals) is finished
-    for (let guard = 0; guard < 300; guard++) {
-      const props = document.querySelectorAll(".prop");
-      if (props.length >= 2) break;
-      const gut = document.querySelector(".gut");
-      if (gut) {
-        act(() => document.querySelectorAll(".pc.now [data-bubble]").forEach((b) => fireEvent.click(b)));
-        const c = [...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!;
-        act(() => fireEvent.click(c));
-        continue;
-      }
-      const step = document.querySelector<HTMLButtonElement>(".who button");
-      if (step) { act(() => fireEvent.click(step)); continue; }
-      const ta = document.querySelector("textarea");
-      if (ta) {
-        act(() => fireEvent.change(ta, { target: { value: "test note" } }));
-        act(() => fireEvent.click(screen.getByText("Submit")));
-        continue;
-      }
-      act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".foot button")].find((b) => !b.disabled)!));
+    setClock(21 + 40 / 60);
+    const glowing = [...document.querySelectorAll(".win")].filter((w) => w.getAttribute("data-light") === "late").map((w) => w.getAttribute("data-person")).sort();
+    expect(glowing).toEqual(["callum", "dana", "ines", "marco", "priya"]); // marks_after_9pm = yes in the seed
+    act(() => fireEvent.focus(document.querySelector('.home[data-person="dana"]')!));
+    const tip = screen.getByRole("tooltip").textContent!;
+    expect(tip).toContain("still working at home");
+    expect(tip).toContain("14 of the last 20 nights");
+    expect(tip).toContain("usage log");
+    setClock(10);
+    expect(document.querySelectorAll('.win[data-light="late"]')).toHaveLength(0);
+  });
+
+  it("[P2-M2-02] at 7:40 am city staff walk and everyone else drives", () => {
+    render(<App />);
+    setClock(7 + 40 / 60);
+    expect(document.querySelector('.walker[data-person="dana"]')).not.toBeNull(); // Kestrel Bay: metro
+    expect(document.querySelector('.ute[data-person="mae"]')).not.toBeNull(); // Wattle Creek: remote
+    setClock(12);
+    expect(document.querySelectorAll(".walker, .ute")).toHaveLength(0);
+  });
+
+  it("[P2-M2-03] fire on the high-risk schools, smoke on the medium ones; labels tag every sign", () => {
+    render(<App />);
+    const fire = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="fire"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
+    const smoke = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="smoke"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
+    expect(fire).toEqual(["Harlow Grove State School", "Kestrel Bay College"]);
+    expect(smoke).toEqual(["Banksia Heights High", "Wattle Creek School of Distance Education"]);
+    expect(document.querySelectorAll(".tag")).toHaveLength(0);
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "School type" })));
+    const tagOf = (name: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(name))!.querySelector(".tag")!.getAttribute("data-tag");
+    expect(tagOf("Wattle Creek")).toBe("DISTANCE ED");
+    expect(tagOf("North Point")).toBe("TUTORING");
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "Risk" })));
+    expect(tagOf("Red Gum")).toBe("LOW RISK");
+    expect(tagOf("Kestrel Bay")).toBe("HIGH RISK");
+  });
+
+  it("[P2-M2-02] a top-row home's details open below it, and follow the clock while open", () => {
+    render(<App />);
+    setClock(21 + 40 / 60);
+    act(() => fireEvent.focus(document.querySelector('.home[data-person="ines"]')!));
+    expect(screen.getByRole("tooltip").getAttribute("data-flip")).toBe("below");
+    expect(screen.getByRole("tooltip").textContent).toContain("still working at home");
+    setClock(10);
+    expect(screen.getByRole("tooltip").textContent).toContain("10:00 am");
+    expect(screen.getByRole("tooltip").textContent).not.toContain("still working at home");
+  });
+
+  it("[P2-M2-02] walkers and utes are drawn under the schools, so nobody covers a school's sign", () => {
+    render(<App />);
+    setClock(7.95);
+    const layer = document.querySelector(".commuters")!;
+    expect(layer.querySelectorAll(".walker, .ute").length).toBeGreaterThan(0);
+    for (const sch of document.querySelectorAll(".sch")) expect(layer.compareDocumentPosition(sch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("[P2-M2-01] the key lists every mark on the map", () => {
+    render(<App />);
+    const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
+    for (const k of ["scenery", "school", "home", "tag", "glow", "lit", "fire", "smoke", "count", "played", "walker", "ute", "sealed", "dirt", "highway"]) expect(keys, k).toContain(k);
+  });
+
+  it("[P2-M2-03] a school's details show location, type, risk, weeks to renewal and staff played", () => {
+    render(<App />);
+    act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek School of Distance Education:/ })));
+    const tip = screen.getByRole("tooltip").textContent!;
+    for (const w of ["remote", "distance ed", "medium risk", "renews in", "0 of 3 staff played"]) expect(tip, w).toContain(w);
+  });
+
+  it("[P2-M2-03] each label setting tags all six school signs", () => {
+    render(<App />);
+    for (const name of ["Risk", "School type"]) {
+      act(() => fireEvent.click(screen.getByRole("radio", { name })));
+      expect(document.querySelectorAll(".sch .tag"), name).toHaveLength(6);
     }
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "None" })));
+    expect(document.querySelectorAll(".sch .tag")).toHaveLength(0);
+  });
+
+  it("[P2-M2-04] any school opens first; its people play in any order; back on the map they're marked played", () => {
+    render(<App />);
+    openSchool(/^Red Gum Learning Centre:/);
+    expect(screen.getByText("[School · Red Gum Learning Centre]")).toBeTruthy();
+    // the admin first: the last Step in button on the page
+    const steps = [...document.querySelectorAll<HTMLButtonElement>(".who button")];
+    act(() => fireEvent.click(steps[steps.length - 1]!));
+    expect(screen.getAllByRole("button", { name: /Back to the map/ }).every((b) => b.hasAttribute("disabled"))).toBe(true);
+    playPage();
+    backToMap();
+    expect(document.querySelectorAll('.home [data-played="yes"]')).toHaveLength(3);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("17"); // 3 of 18
+    expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("[P2-M2-05] [P2-M1-07] pin, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
+    render(<App />);
+    setClock(21 + 40 / 60);
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: "Pin what you notice" }), { target: { value: "test-pin lights on at Kestrel Bay" } }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Pin it/ })));
+    expect(screen.getByText("test-pin lights on at Kestrel Bay")).toBeTruthy();
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    backToMap();
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
+    expect(document.querySelectorAll(".prop")).toHaveLength(0);
+    expect(screen.getByText("Locked until you submit what you noticed.")).toBeTruthy();
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test-note late nights" } }));
+    act(() => fireEvent.click(screen.getByText("Submit")));
+    const keep = [...document.querySelectorAll<HTMLButtonElement>(".prop button")].find((b) => b.textContent === "Keep")!;
+    act(() => fireEvent.click(keep));
+    act(() => fireEvent.click(screen.getByText(/See the digest/)));
+    expect(screen.getByText("test-note late nights")).toBeTruthy();
+    expect(screen.getByText("Pinned at 9:40 pm")).toBeTruthy();
+    expect(screen.getByText(/Schools not visited · 5/)).toBeTruthy();
+  }, 20_000);
+});
+
+describe("fast clicks", () => {
+  it("[P2-M1-06] [P2-M2-05] two quick decisions in a row both count", () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    backToMap();
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
+    act(() => fireEvent.click(screen.getByText("Submit")));
     const keeps = [...document.querySelectorAll(".prop")].map((p) => [...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!);
     expect(keeps.length).toBeGreaterThanOrEqual(2);
     act(() => keeps.forEach((k) => fireEvent.click(k)));
     for (const p of document.querySelectorAll(".prop")) {
       expect([...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!.getAttribute("aria-pressed")).toBe("true");
     }
-  }, 20_000); // plays two whole chapters through the real UI: ~1.6 s locally, slower on CI runners
+  }, 20_000); // plays a whole school through the real UI: slower on CI runners
 });
 
 describe("show, don't say", () => {
   it("[P2-M1-04] a popped bubble becomes a picture whose exact words and source are one focus away", () => {
     render(<App />);
-    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
+    openSchool(/^Kestrel Bay College:/);
     act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
     expect(document.querySelectorAll(".pic")).toHaveLength(0);
     const choice = document.querySelector<HTMLButtonElement>(".gut .choices button")!;
@@ -73,7 +196,7 @@ describe("show, don't say", () => {
 
   it("[P2-M1-03] a row's trail names the choice taken and the one not taken; the header shows weeks to renewal", () => {
     render(<App />);
-    act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
+    openSchool(/^Kestrel Bay College:/);
     expect(document.querySelectorAll(".trail")).toHaveLength(0);
     expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
     act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));

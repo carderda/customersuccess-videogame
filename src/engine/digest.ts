@@ -2,7 +2,8 @@
 import type { Source } from "../domain/source";
 import type { Risk } from "../domain/types";
 import type { Game } from "./game";
-import { keptProposals, type Proposal } from "./noticing";
+import { keptProposals, type Noticing, type Proposal } from "./noticing";
+import { clockLabel } from "./town";
 import { chapterLabel, LENS_LABEL } from "./sweep";
 
 const RISK_WEIGHT: Record<Risk, number> = { high: 3, medium: 2, low: 1 };
@@ -37,6 +38,8 @@ export interface Digest {
   readonly actions: readonly Action[];
   readonly gaps: readonly { readonly id: string; readonly personId: string; readonly question: string }[];
   readonly insights: readonly Insight[];
+  /** town sweep: schools where nobody was played */
+  readonly unvisited: readonly { readonly id: string; readonly name: string }[];
 }
 
 const ACTION_TEXT: Record<string, (names: string, p: Proposal) => string> = {
@@ -74,10 +77,8 @@ export function buildDigest(src: Source, g: Game): Digest {
 
   const insights: Insight[] = [];
   const actions: Action[] = [];
-  for (const ch of g.sweep.chapters) {
-    const n = g.noticings[ch.id];
-    if (!n?.note) continue;
-    insights.push({ id: `${ch.id}:note`, chapter: chapterLabel(ch), text: n.note, source: "you-noticed" });
+  const kept = (n: Noticing) => {
+    const ch = n.chapter;
     for (const p of keptProposals(n)) {
       const rows = ch.personIds
         .filter((id) => person(id).role === p.role)
@@ -91,6 +92,18 @@ export function buildDigest(src: Source, g: Game): Digest {
       const text = (ACTION_TEXT[p.key] ?? ((x: string) => `Follow up with ${x}: ${p.label}`))(names, p);
       actions.push({ id: `act:${p.id}`, text, people: p.holders, risk, score: risk * p.holders.length, riskMix: mixOf(p.holders.map(riskOf)), from: { kind: "insight", label: p.label } });
     }
+  };
+  for (const ch of g.sweep.chapters) {
+    const n = g.noticings[ch.id];
+    if (!n?.note) continue;
+    insights.push({ id: `${ch.id}:note`, chapter: chapterLabel(ch), text: n.note, source: "you-noticed" });
+    kept(n);
+  }
+  // spec: P2-M2-05 — the town sweep's closing note, then pins, then the kept proposals per lens group
+  if (g.closing) {
+    insights.push({ id: "closing:note", chapter: "Closing note", text: g.closing.note, source: "you-noticed" });
+    for (const pin of g.pins) insights.push({ id: pin.id, chapter: `Pinned at ${clockLabel(pin.at)}`, text: pin.text, source: "you-noticed" });
+    for (const n of g.closing.groups) kept(n);
   }
   // Gaps of the same kind (same bubble rule) in the same chapter become one action for everyone who has them.
   const byRule = new Map<string, typeof g.gapsMet>();
@@ -110,7 +123,9 @@ export function buildDigest(src: Source, g: Game): Digest {
   // Ties: riskier first, then patterns before unknowns, then alphabetical.
   const kindRank = (a: Action) => (a.from.kind === "insight" ? 0 : 1);
   actions.sort((a, b) => b.score - a.score || b.risk - a.risk || kindRank(a) - kindRank(b) || a.text.localeCompare(b.text));
-  return { lens: LENS_LABEL[g.lens], actions, gaps: g.gapsMet.map((x) => ({ ...x })), insights };
+  const played = (aid: string) => people.some((p) => p.accountId === aid && g.sweep.visited.has(p.id));
+  const unvisited = g.lens === "town" ? src.listAccounts().filter((a) => !played(a.id)).map((a) => ({ id: a.id, name: a.name })) : [];
+  return { lens: LENS_LABEL[g.lens], actions, gaps: g.gapsMet.map((x) => ({ ...x })), insights, unvisited };
 }
 
 export function toMarkdown(d: Digest): string {
@@ -123,6 +138,10 @@ export function toMarkdown(d: Digest): string {
   for (const i of d.insights) {
     if (i.chapter !== chapter) out.push("", `### ${(chapter = i.chapter)}`);
     out.push(`- [${i.source === "you-noticed" ? "you noticed" : "game-suggested"}] ${i.text}`);
+  }
+  if (d.unvisited.length) {
+    out.push("", "## Schools not visited");
+    for (const u of d.unvisited) out.push(`- ${u.name}`);
   }
   return out.join("\n") + "\n";
 }

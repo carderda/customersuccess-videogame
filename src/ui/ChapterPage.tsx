@@ -21,13 +21,15 @@ const PROPS: Record<string, Prop[]> = { "t-600-class": ["phone"], "t-940-hand": 
 
 /** update(fn) applies fn to the LATEST game state, so quick successive clicks never overwrite each other. */
 export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn: (g: Game) => Game) => void; index: number; onNext: () => void }) {
+  // spec: P2-M2-04 — in the town sweep this is one school's page: anyone can be played, there's no chapter note, and the way out is back to the map.
+  const town = g.lens === "town";
   const ch: Chapter = g.sweep.chapters[index]!;
   const [hl, setHl] = useState<Highlight>(null);
   const [draft, setDraft] = useState("");
   const noticing: Noticing | undefined = g.noticings[ch.id];
   const submitted = !!noticing?.note;
   const complete = isChapterComplete(g.sweep, ch.id);
-  const canEnter = (id: string) => !g.active && !pendingNoticing(g) && currentChapter(g.sweep)?.id === ch.id && !g.sweep.visited.has(id);
+  const canEnter = (id: string) => !g.active && !g.sweep.visited.has(id) && (town ? !g.closing : !pendingNoticing(g) && currentChapter(g.sweep)?.id === ch.id);
   const last = index === g.sweep.chapters.length - 1;
   const seen = ch.personIds.filter((id) => g.sweep.visited.has(id)).length;
 
@@ -101,16 +103,20 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
 
   return (
     <section className="dir">
-      <div className="legend lbl">[Ch {index + 1} of {g.sweep.chapters.length} · {chapterLabel(ch)}]</div>
+      <div className="legend lbl">{town ? `[School · ${chapterLabel(ch)}]` : `[Ch ${index + 1} of ${g.sweep.chapters.length} · ${chapterLabel(ch)}]`}</div>
       <div className="top">
-        <span className="lbl">Lens: {LENS_LABEL[g.lens]} › {chapterLabel(ch)}</span>
+        {town ? (
+          <button className="btn sm" disabled={!!g.active} title={g.active ? `Finish ${person(g.active.personId).name.split(" ")[0]}'s day first` : "Back to the town map"} onClick={onNext}>← Back to the map</button>
+        ) : (
+          <span className="lbl">Lens: {LENS_LABEL[g.lens]} › {chapterLabel(ch)}</span>
+        )}
         <div className="bar" role="progressbar" aria-valuenow={progress(g.sweep)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress(g.sweep)}%` }} /></div>
-        <span className="lbl">{seen} / {ch.personIds.length} here · {progress(g.sweep)}% of sweep</span>
+        <span className="lbl">{seen} / {ch.personIds.length} here · {progress(g.sweep)}% of {town ? "the town" : "sweep"}</span>
       </div>
       <div className="tracks">
         {ch.accountIds.map((aid) => <RenewalTrack key={aid} a={account(aid)} signals={schoolSignals(src, g, aid)} />)}
       </div>
-      <div className="row" style={{ marginBottom: 14 }}>
+      {!town && <div className="row" style={{ marginBottom: 14 }}>
         {KINDS.map((k) => {
           const on = hl && "kind" in hl && hl.kind === k;
           return submitted ? (
@@ -121,9 +127,9 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
             <span key={k} className="chip lock" title="Unlocks after you write what you noticed"><Svg inline html={iconSvg(k, 2, "#8a8778")} />{k} · locked</span>
           );
         })}
-      </div>
+      </div>}
       <div className="pagewrap">
-      {!submitted && <div className="note" style={{ margin: "-6px 0 14px" }}>The key unlocks at the end of the chapter, after you write what you noticed.</div>}
+      {!submitted && !town && <div className="note" style={{ margin: "-6px 0 14px" }}>The key unlocks at the end of the chapter, after you write what you noticed.</div>}
       <div className="page">
         <div />
         {["Moment 1", "Moment 2", "Moment 3"].map((h) => <div key={h} className="hd">{h}</div>)}
@@ -164,7 +170,7 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
       </div>
       </div>
 
-      {complete && (
+      {complete && !town && (
         <div className="notice">
           <div>
             <div className="lbl" style={{ marginBottom: 8 }}>[1 · What did you notice?]</div>
@@ -212,7 +218,12 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
           </div>
         </div>
       )}
-      {complete && (
+      {town && (
+        <div className="foot">
+          <button className="btn primary" disabled={!!g.active} onClick={onNext}>← Back to the map</button>
+        </div>
+      )}
+      {complete && !town && (
         <div className="foot">
           <button className="btn primary" disabled={!submitted} onClick={() => { setHl(null); setDraft(""); onNext(); }}>
             {last ? "See the digest" : `Next chapter: ${chapterLabel(g.sweep.chapters[index + 1]!)}`} <Svg inline html={lineIcon("arrow", 18)} />

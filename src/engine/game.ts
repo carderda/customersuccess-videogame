@@ -3,7 +3,8 @@ import type { Source } from "../domain/source";
 import { bubbles, type Bubble } from "./bubbles";
 import { choose, currentMoment, isDayOver, startDay, type Day } from "./day";
 import { decide, startNoticing, submitNote, type Noticing } from "./noticing";
-import { currentChapter, isChapterComplete, isSweepComplete, startSweep, visit, type Chapter, type Lens, type Sweep } from "./sweep";
+import { chapters, currentChapter, isChapterComplete, isSweepComplete, LENSES, startRoam, startSweep, visit, type Chapter, type Lens, type Sweep, type SweepKind } from "./sweep";
+import { proposalsOf } from "./noticing";
 
 export interface GapMet {
   readonly id: string;
@@ -11,8 +12,23 @@ export interface GapMet {
   readonly question: string;
 }
 
+/** A note the player pins on the map, at the clock time they pinned it (P2-M2-05). */
+export interface Pin {
+  readonly id: string;
+  /** hours, e.g. 21.67 = 9:40 pm */
+  readonly at: number;
+  readonly text: string;
+}
+
+/** The town sweep's ending: the player's own closing note first, then the game's proposals per lens group. */
+export interface Closing {
+  readonly note: string;
+  /** one noticing per lens group that has people the player played, restricted to those people */
+  readonly groups: readonly Noticing[];
+}
+
 export interface Game {
-  readonly lens: Lens;
+  readonly lens: SweepKind;
   readonly sweep: Sweep;
   readonly roles: Readonly<Record<string, "teacher" | "admin">>;
   /** the person being played right now */
@@ -23,25 +39,41 @@ export interface Game {
   readonly popped: readonly string[];
   readonly gapsMet: readonly GapMet[];
   readonly noticings: Readonly<Record<string, Noticing>>;
+  readonly pins: readonly Pin[];
+  readonly closing?: Closing;
 }
 
 export function newGame(src: Source, lens: Lens): Game {
   const roles: Record<string, "teacher" | "admin"> = {};
   for (const p of src.listPeople()) if (p.role !== "student") roles[p.id] = p.role;
-  return { lens, sweep: startSweep(src, lens), roles, days: {}, popped: [], gapsMet: [], noticings: {} };
+  return { lens, sweep: startSweep(src, lens), roles, days: {}, popped: [], gapsMet: [], noticings: {}, pins: [] };
 }
+
+// spec: P2-M2-04
+/** The town sweep: the map is the hub; any school, any person, any order. */
+export function newTownGame(src: Source): Game {
+  return { ...newGame(src, "risk"), lens: "town", sweep: startRoam(src) };
+}
+
+const isTown = (g: Game) => g.lens === "town";
 
 /** A finished chapter still waiting for the player's note. */
 export const pendingNoticing = (g: Game): Chapter | undefined =>
-  g.sweep.chapters.find((c) => isChapterComplete(g.sweep, c.id) && !g.noticings[c.id]?.note);
+  isTown(g) ? undefined : g.sweep.chapters.find((c) => isChapterComplete(g.sweep, c.id) && !g.noticings[c.id]?.note);
 
-export const isFinished = (g: Game): boolean => isSweepComplete(g.sweep) && !pendingNoticing(g) && !g.active;
+export const isFinished = (g: Game): boolean => (isTown(g) ? !!g.closing && !g.active : isSweepComplete(g.sweep) && !pendingNoticing(g) && !g.active);
+
+/** Town sweep: Finish is open once one person's day is done, nobody is mid-day, and the closing note isn't written yet. */
+export const canFinish = (g: Game): boolean => isTown(g) && !g.active && g.sweep.visited.size > 0 && !g.closing;
 
 export function enterPerson(g: Game, personId: string): Game {
   if (g.active) throw new Error("finish the current person's day first");
+  if (g.closing) throw new Error("the sweep is closed");
   if (pendingNoticing(g)) throw new Error("notice the finished chapter first");
   if (g.sweep.visited.has(personId)) throw new Error(`${personId} is already visited`);
-  if (!currentChapter(g.sweep)?.personIds.includes(personId)) throw new Error(`${personId} is not in the current chapter`);
+  if (isTown(g)) {
+    if (!g.roles[personId]) throw new Error(`${personId} is not a teacher or admin`);
+  } else if (!currentChapter(g.sweep)?.personIds.includes(personId)) throw new Error(`${personId} is not in the current chapter`);
   return { ...g, active: startDay(personId, g.roles[personId]!) };
 }
 
@@ -88,4 +120,45 @@ export function schoolSignals(src: Source, g: Game, accountId: string): { worrie
     if (b?.kind === "worry") worries.add(`${personId}:${b.ruleId}`);
   }
   return { worries: worries.size, gaps: g.gapsMet.filter((m) => here.has(m.personId)).length };
+}
+
+// spec: P2-M2-05
+export function addPin(g: Game, text: string, at: number): Game {
+  const t = text.trim();
+  if (!t) throw new Error("write something to pin");
+  if (g.closing) throw new Error("the sweep is closed");
+  return { ...g, pins: [...g.pins, { id: `pin-${g.pins.length + 1}`, at, text: t.slice(0, 280) }] };
+}
+
+/**
+ * The closing note: the player's words go in first; only then are proposals worked out, per lens group,
+ * over the people the player actually played. A trait with exactly the same holders in two groups is proposed once.
+ */
+export function submitClosingNote(g: Game, src: Source, note: string): Game {
+  if (!canFinish(g)) throw new Error("play at least one person, and finish their day, before closing");
+  const played = g.sweep.visited;
+  const groups: Noticing[] = [];
+  const seen = new Set<string>();
+  for (const lens of LENSES) {
+    for (const ch of chapters(src, lens)) {
+      const personIds = ch.personIds.filter((id) => played.has(id));
+      if (personIds.length === 0) continue;
+      const n = submitNote(src, startNoticing({ ...ch, personIds }), note);
+      const fresh = proposalsOf(n).filter((p) => {
+        const key = `${p.role}|${p.scope}|${p.key}|${[...p.holders].sort().join(",")}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      groups.push({ ...n, proposals: fresh } as Noticing);
+    }
+  }
+  return { ...g, closing: { note: note.trim(), groups } };
+}
+
+export function decideClosing(g: Game, chapterId: string, proposalId: string, choice: "keep" | "drop"): Game {
+  if (!g.closing) throw new Error("write your closing note first");
+  const groups = g.closing.groups.map((n) => (n.chapter.id === chapterId ? decide(n, proposalId, choice) : n));
+  if (groups.every((n, i) => n === g.closing!.groups[i])) throw new Error(`no group ${chapterId}`);
+  return { ...g, closing: { ...g.closing, groups } };
 }

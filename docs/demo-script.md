@@ -4,12 +4,11 @@ Record at 1280 px wide: https://carderda.github.io/customersuccess-videogame/
 
 | Time | Do | Say (optional) |
 |---|---|---|
-| 0:00 | Land on the lens screen. Click **Location**, then **Risk**: the crests glide between columns. | "Schools sort into chapters by the lens you pick." |
-| 0:10 | Click **Start the sweep**. | "Chapter 1 is the high-risk schools." |
-| 0:15 | Next to **Dana Whitlow**, click **Step in**. Tap both bubbles over her in the classroom. | "Tap a thought: it shows what she's thinking and the data behind it." |
-| 0:25 | Click **Look over the class's work**. Tap the bubbles at 6 pm, including the dashed **?**. | "Her students' data shows up in her head. The ? is something the data can't tell us; it logs itself." |
-| 0:35 | Click **Mark it all by hand tonight**, tap the 9:40 pm bubbles, then **Call it a night**. | "Her day stays on the page." |
-| 0:45 | Skip ahead: play the rest of the chapter (cut in editing). | |
-| 0:55 | In **What did you notice?** type "Most of them mark late." → **Submit**. Click **Teachers mark after 9pm**: the 9:40 pm column lights up. Click **Keep**. | "My note first, then the game's suggestion, which I can keep or drop." |
-| 1:05 | Skip to the digest (cut). | |
-| 1:10 | Show the three boxes. Click a proof grid to enlarge it. Click **Download markdown**. | "A ranked to-do list, the gaps I met, and team insights with their proof." |
+| 0:00 | Land on the town map at 3:30 pm. Point at the fire on Kestrel Bay and Harlow Grove, the smoke on Banksia Heights and Wattle Creek. | "Every school in the book, where it really is: city, country, outback. Fire is high risk." |
+| 0:08 | Drag the clock to 7:40 am: staff walk to school in the city and drive everywhere else. Then drag to 9:40 pm. | "Watch a day go by." |
+| 0:18 | At 9:40 pm, click **Risk** under Label. Hover **Whitlow**'s glowing house. | "The only lights still on are at the two high-risk schools. Dana's marked late 14 of the last 20 nights." |
+| 0:28 | In **Pin what you notice**, type "Every high-risk light is still on" → **Pin it**. | "I pin it; it keeps the time." |
+| 0:33 | Click **Kestrel Bay College**. Next to **Dana Whitlow**, click **Step in**, tap her bubbles, pick **Check work**. | "Inside the school, I live her day." |
+| 0:45 | Play the rest of her day and the school (cut in editing), then **Back to the map**: their houses show a tick. | |
+| 0:52 | Click **Finish: closing note**. Type "The high-risk schools are working nights." → **Submit**. Click **Keep** on **Teachers mark after 9pm**. | "My words first, then the game's suggestion, which I can keep or drop." |
+| 1:05 | Click **See the digest**. Show the three boxes and **Schools not visited**. Click **Download markdown**. | "A ranked to-do list, the gaps I met, my notes and pins, and what I haven't looked at yet." |

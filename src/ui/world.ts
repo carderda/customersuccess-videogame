@@ -26,3 +26,7 @@ export function crowdOf(teacherId: string): number[] {
 
 export const TYPE_WORD = { traditional: "Traditional", "distance-ed": "Distance ed", tutoring: "Tutoring" } as const;
 export const confDots = (c: number) => "●".repeat(c) + "○".repeat(4 - c);
+
+/** The school picture on the town map: the building only, sized for the map. */
+export const mapFacadeFor = (a: Account) =>
+  facade({ type: a.attributes.institutionType, loc: a.attributes.location, variant: variantOf(a), staff: [] }, 1.6).replace('width="100%"', 'width="102" height="70"');
