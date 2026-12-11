@@ -71,6 +71,29 @@ Design: `docs/design/map.html` (approved by Carson 11 Dec 2026). Only schools an
   - The player can pin a short note at any time on the map; each pin keeps the clock time it was pinned at. Once one person has been played, Finish opens the closing note: the player's own words first, with no hints. Only then does the game propose shared traits among the people played, grouped by risk, location and school type; the player keeps or drops each. The digest includes the closing note and pins (you noticed), kept proposals with their proof (game-suggested), and lists schools not visited.
   - Acceptance: no proposal exists before the closing note is submitted; proposals cover only people played; dropped ones stay out of the digest; pins appear in the digest with their time; unvisited schools are listed.
 
+## M3 Map signals
+Design: `docs/design/signals.html` (A + C, approved by Carson 11 Dec 2026; smoke style C "fading trail" picked the same day). New marks are drawn in the map's own pixel vocabulary, folded into existing objects where possible. Map signals show only facts a CS person already has on file; traits the player is meant to discover appear only after the player has found them.
+- P2-M3-01 Renewal on the sign
+  - mode: AFK | blocked-by: P2-M2-03 | parallel-safe: yes
+  - Every school's sign has a renewal row under its name: "RENEWS IN n WK", filled orange when n is 10 or fewer. A school with no renewal date on file shows a grey "RENEWAL DATE ?" instead (a gap, not a guess).
+  - Acceptance: each seed school's sign shows its weeks from the source; exactly the schools with 10 weeks or fewer are orange; a school without a date shows "RENEWAL DATE ?".
+- P2-M3-02 Contact marks
+  - mode: AFK | blocked-by: P2-M2-01 | parallel-safe: yes
+  - A home whose person has a support ticket on file shows a mailbox with its flag up. A home whose person has a renewal call or email on file shows a speech tab. Hovering or focusing the home adds one line per mark: what it is, its date and the detail on file. Marks come only from events on file, never from profile traits.
+  - Acceptance: exactly the people with a support_ticket event show a mailbox, and exactly those with a renewal_call or email event show a speech tab; the hover line quotes the event's date and detail.
+- P2-M3-03 What you found
+  - mode: AFK | blocked-by: P2-M2-04 | parallel-safe: no
+  - After a person's day is played, a small tab over their roof shows the comic's own icons for the kinds of bubble the player popped there (up to three, in the order worry, time, gap, AI, trust, pride; gaps in grey). Nothing shows before they are played, and kinds the player never popped are not shown. Hovering the home adds "you found: …".
+  - Acceptance: no tab on any unplayed home; after playing a person, the tab holds exactly the popped kinds (at most three, in order); a person played without popping anything shows no tab.
+- P2-M3-04 Fire and smoke
+  - mode: AFK | blocked-by: P2-M2-03 | parallel-safe: yes
+  - The fire is a bigger pixel flame (about twice its M2 size) with a red edge, orange body and yellow core. Smoke is a fading trail of three soft puffs with no outline, each bigger and paler than the one below, rising from the school's top-left corner, dark enough at the roof to stand out on city grey and red dirt. Both still animate gently and stop with reduced motion.
+  - Acceptance: fire stays exactly on high-risk schools and smoke on medium-risk ones; neither overlaps another school, home or its label; headless screenshots on metro, regional and remote ground, at noon and 9:40 pm, show both clearly.
+- P2-M3-05 Key
+  - mode: AFK | blocked-by: P2-M3-01, P2-M3-02, P2-M3-03 | parallel-safe: no
+  - The key gains the renewal row, the mailbox, the speech tab and the "what you found" tab, and shows the new fire and smoke.
+  - Acceptance: the key lists every mark on the map, including the four new ones.
+
 ## Prototype (throwaway, no IDs, no tests): Scene screen
 - mode: HITL | blocked-by: P2-M1-04
 - One screen, 3 variants behind a switch: (1) Sims-style icon bubbles floating over a character, (2) sequential inner monologue told through icons with evidence underneath, (3) one wildcard that breaks one of Carson's UI signals on purpose. Reading kept minimal; thought text only on tap. Ed-tech "Boxed form" is the starting vocabulary and may be challenged with a reason. Light only, neutral accent, proposed on the LEFT and any existing version on the RIGHT, pixel-level review. Spec the real Scene, free-roam map and guided-flow screens only after Carson picks.
