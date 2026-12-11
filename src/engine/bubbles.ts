@@ -173,8 +173,20 @@ const ADMIN: Rule[] = [
 
 const firstName = (p: Person) => (/^(Mr|Ms|Mrs|Dr) /.test(p.name) ? p.name : p.name.split(" ")[0]!);
 
+// A Source is read-only, so a person's bubbles at a moment never change: compute each once per source.
+const cache = new WeakMap<Source, Map<string, readonly Bubble[]>>();
+
 /** The bubbles over a teacher or admin at a day moment. Pure and deterministic. */
 export function bubbles(src: Source, personId: string, momentId: string): Bubble[] {
+  let bySrc = cache.get(src);
+  if (!bySrc) cache.set(src, (bySrc = new Map()));
+  const key = `${personId}|${momentId}`;
+  let hit = bySrc.get(key);
+  if (!hit) bySrc.set(key, (hit = Object.freeze(computeBubbles(src, personId, momentId))));
+  return [...hit];
+}
+
+function computeBubbles(src: Source, personId: string, momentId: string): Bubble[] {
   const profile = src.getProfile(personId);
   if (!profile) throw new Error(`unknown person ${personId}`);
   const person = profile.person;

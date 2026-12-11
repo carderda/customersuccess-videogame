@@ -49,7 +49,7 @@ describe("fast clicks", () => {
     for (const p of document.querySelectorAll(".prop")) {
       expect([...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!.getAttribute("aria-pressed")).toBe("true");
     }
-  });
+  }, 20_000); // plays two whole chapters through the real UI: ~1.6 s locally, slower on CI runners
 });
 
 describe("show, don't say", () => {
