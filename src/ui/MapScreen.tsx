@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { addPin, canFinish, type Game } from "../engine/game";
 import { progress } from "../engine/sweep";
 import { clockLabel, commuteAt, DAY_END, DAY_START, lateEvidence, nightAt, residentOf, statusAt, type Status } from "../engine/town";
-import { bodyOf, lineIcon, sprite } from "./art";
+import { bodyOf, icon, lineIcon, sprite } from "./art";
+import { contactOf, foundAt, renewalOf } from "../engine/signals";
 import { areaLabelsSvg, fireSvg, highwaySvg, landSvg, roadsSvg, smokeSvg, uteSvg, wrapName } from "./mapArt";
 import { Svg } from "./Svg";
 import { along, MAP_H, MAP_W, placeTown } from "./townLayout";
@@ -70,10 +71,16 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
   const played = (id: string) => g.sweep.visited.has(id);
   const staffCount = (aid: string) => town.homes.filter((h) => h.accountId === aid);
 
+  // spec: P2-M3-02, P2-M3-03 — contact on file, and what the player found here
+  const contact = (personId: string) => contactOf(src, personId);
+  const found = (personId: string) => foundAt(src, g, personId);
   const homeWords = (personId: string) => {
     const p = person(personId), r = residentOf(src, personId), st = statusAt(r, t), ev = st === "late" ? lateEvidence(src, personId) : undefined;
     const lines = [`${clockLabel(t)} · ${STATUS_WORD[st]}`];
     if (ev) lines.push(`☾ “${ev.text}” ↳ ${ev.source} · conf ${confDots(ev.confidence)}`);
+    lines.push(...contact(personId).lines);
+    const f = found(personId);
+    if (f.length) lines.push(`you found: ${f.map((k) => (k === "ai" ? "AI" : k)).join(", ")}`);
     lines.push(account(p.accountId).name + (played(personId) ? " · played ✓" : ""));
     return { title: `${p.name} · ${p.role}`, lines };
   };
@@ -158,10 +165,21 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
               >
                 <rect className="frame" x={-3} y={-3} width={108} height={76} fill="#fff" stroke="#14161a" strokeWidth={2} />
                 <g style={{ filter: `brightness(${1 - night * 0.6})` }} dangerouslySetInnerHTML={{ __html: facades[a.id]! }} />
-                {a.attributes.risk === "high" && <g transform="translate(84 -16)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(3) }} /></g>}
-                {a.attributes.risk === "medium" && <g transform="translate(84 -22)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
-                <rect x={-3} y={75} width={108} height={6 + lines.length * 12} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
+                {a.attributes.risk === "high" && <g transform="translate(74 -37)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(4) }} /></g>}
+                {a.attributes.risk === "medium" && <g transform="translate(-8 -55)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
+                <rect x={-3} y={75} width={108} height={6 + lines.length * 12 + 15} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
                 {lines.map((ln, k) => <text key={k} x={51} y={88 + k * 12} textAnchor="middle" className="sign">{ln}</text>)}
+                {(() => {
+                  // spec: P2-M3-01
+                  const y0 = 81 + lines.length * 12, r = renewalOf(a);
+                  return (
+                    <g className="renew" data-weeks={r.weeks ?? "unknown"} data-soon={r.soon ? "yes" : "no"}>
+                      <line x1={-3} y1={y0} x2={105} y2={y0} stroke="#14161a" strokeWidth={1} strokeDasharray="2 2" />
+                      {r.soon && <rect x={-3} y={y0} width={108} height={15} fill="#e8590c" />}
+                      <text x={51} y={y0 + 11} textAnchor="middle" className="sign" fill={r.soon ? "#fff" : r.weeks === undefined ? "#8a8778" : "#14161a"}>{r.label}</text>
+                    </g>
+                  );
+                })()}
                 {tag && (
                   <g className="tag" data-tag={tag}>
                     <rect x={6} y={-20} width={70} height={15} fill={a.attributes.risk === "high" && label === "risk" ? "#e8590c" : "#14161a"} />
@@ -187,6 +205,34 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
                 <rect x={21} y={19} width={7} height={11} fill="#6e4630" />
                 <rect x={-8} y={33} width={48} height={12} fill="#fff" opacity={0.85} />
                 <text x={16} y={42} textAnchor="middle" className="hn">{p.name.split(" ").slice(-1)[0]}</text>
+                {(() => {
+                  const c = contact(h.personId);
+                  return (
+                    <>
+                      {c.ticket && (
+                        <g className="mailbox" data-signal="ticket">
+                          <rect x={-8} y={19} width={2} height={11} fill="#14161a" />
+                          <rect x={-13} y={12} width={12} height={8} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
+                          <rect x={-2} y={5} width={2} height={8} fill="#14161a" />
+                          <rect x={0} y={5} width={5} height={4} fill="#e8590c" />
+                        </g>
+                      )}
+                      {c.talk && (
+                        <g className="talk" data-signal="talk">
+                          <path d="M-12 -2h14v9h-8l-4 4v-4h-2z" fill="#fff" stroke="#14161a" strokeWidth={1.5} strokeLinejoin="round" />
+                          <rect x={-8} y={2} width={2} height={2} fill="#14161a" /><rect x={-5} y={2} width={2} height={2} fill="#14161a" /><rect x={-2} y={2} width={2} height={2} fill="#14161a" />
+                        </g>
+                      )}
+                    </>
+                  );
+                })()}
+                {found(h.personId).length > 0 && (
+                  <g className="found" data-found={found(h.personId).join(",")} dangerouslySetInnerHTML={{ __html: (() => {
+                    const f = found(h.personId), w = 4 + f.length * 12, x0 = 16 - w / 2;
+                    return `<rect x="${x0}" y="-21" width="${w}" height="14" fill="#fff" stroke="#14161a" stroke-width="1.5"/>` +
+                      f.map((k, i) => icon(k, x0 + 3 + i * 12, -18.5, 1, k === "gap" ? "#8a8778" : "#14161a")).join("");
+                  })() }} />
+                )}
                 {played(h.personId) && <g className="played" data-played="yes"><rect x={30} y={-6} width={12} height={12} fill="#14161a" /><path d="M33 0l2 3 5-6" stroke="#fff" strokeWidth={1.6} fill="none" /></g>}
               </g>
             );
@@ -228,11 +274,15 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             <li data-key="school"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="1" width="28" height="13" fill="#dfe6ea" stroke="#14161a" stroke-width="1.5"/><rect x="13" y="5" width="14" height="9" fill="#b5523a"/><rect x="6" y="14" width="28" height="7" fill="#fff" stroke="#14161a" stroke-width="1.2"/><path d="M10 17.5H30" stroke="#14161a" stroke-width="1.4"/></svg>`} />School and its sign: click to step inside</li>
             <li data-key="home"><Svg inline html={`<svg width="40" height="22"><path d="M10 9L20 2L30 9Z" fill="#8a5a3a" stroke="#14161a" stroke-width="1.2"/><rect x="12" y="9" width="16" height="9" fill="#efe6d2" stroke="#14161a" stroke-width="1.2"/><rect x="14" y="11" width="5" height="4" fill="#f3dc8a" stroke="#14161a" stroke-width=".8"/></svg>`} />A teacher's or admin's home, with their surname</li>
             <li data-key="tag"><Svg inline html={`<svg width="40" height="22"><rect x="2" y="5" width="36" height="12" fill="#14161a"/><text x="20" y="14" text-anchor="middle" font-family="JetBrains Mono" font-size="7" font-weight="700" fill="#fff">TAG</text></svg>`} />Label tag: the school's risk or type</li>
+            <li data-key="renew"><Svg inline html={`<svg width="40" height="22"><rect x="2" y="4" width="36" height="14" fill="#e8590c" stroke="#14161a" stroke-width="1.5"/><text x="20" y="14.5" text-anchor="middle" font-family="JetBrains Mono" font-size="7.5" font-weight="700" fill="#fff">6 WK</text></svg>`} />Renewal on the sign: orange within 10 weeks</li>
+            <li data-key="ticket"><Svg inline html={`<svg width="40" height="22"><g transform="translate(18 0)"><rect x="-8" y="11" width="2" height="11" fill="#14161a"/><rect x="-13" y="4" width="12" height="8" fill="#fff" stroke="#14161a" stroke-width="1.5"/><rect x="-2" y="-3" width="2" height="8" fill="#14161a"/><rect x="0" y="-3" width="5" height="4" fill="#e8590c"/></g></svg>`} />Flag up: an open support ticket</li>
+            <li data-key="talk"><Svg inline html={`<svg width="40" height="22"><g transform="translate(25 5)"><path d="M-12 -2h14v9h-8l-4 4v-4h-2z" fill="#fff" stroke="#14161a" stroke-width="1.5" stroke-linejoin="round"/><rect x="-8" y="2" width="2" height="2" fill="#14161a"/><rect x="-5" y="2" width="2" height="2" fill="#14161a"/><rect x="-2" y="2" width="2" height="2" fill="#14161a"/></g></svg>`} />A recent renewal call or email</li>
+            <li data-key="found"><Svg inline html={`<svg width="40" height="22"><rect x="7" y="4" width="28" height="14" fill="#fff" stroke="#14161a" stroke-width="1.5"/>${icon("worry", 10, 6.5, 1, "#14161a")}${icon("gap", 22, 6.5, 1, "#8a8778")}</svg>`} />What you found there, once played</li>
             <li data-key="glow"><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><circle cx="14" cy="11" r="11" fill="#ffe08a" opacity=".9"/><rect x="8" y="7" width="12" height="9" fill="#fff3c2" stroke="#14161a"/><text x="26" y="10" font-size="11" fill="#fff">☾</text></svg>`} />Glow and moon: still working after 9 pm</li>
             <li data-key="lit"><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#f3dc8a" stroke="#14161a"/></svg>`} />Lit window: home for the evening</li>
             <li><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#2a3350" stroke="#14161a"/></svg>`} />Dark window: out, or asleep</li>
-            <li data-key="fire"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 2)">${fireSvg(3)}</g></svg>`} />Fire: high-risk school</li>
-            <li data-key="smoke"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 0)">${smokeSvg()}</g></svg>`} />Smoke: medium-risk school</li>
+            <li data-key="fire"><Svg inline html={`<svg width="40" height="22"><g transform="translate(13 2)">${fireSvg(2)}</g></svg>`} />Fire: high-risk school</li>
+            <li data-key="smoke"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 0)">${smokeSvg(1)}</g></svg>`} />Smoke: medium-risk school</li>
             <li data-key="count"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="2" width="28" height="15" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="20" y="13" text-anchor="middle" font-family="JetBrains Mono" font-size="9" font-weight="700">1/3</text></svg>`} />Staff you've played at that school</li>
             <li data-key="played"><Svg inline html={`<svg width="40" height="22"><rect x="14" y="5" width="12" height="12" fill="#14161a"/><path d="M17 11l2 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>`} />You've played them</li>
             <li data-key="walker"><Svg inline html={`<svg width="40" height="22"><g transform="translate(13 -1)">${sprite("teacher", 0, 0, 0, 0.55, false, false)}</g></svg>`} />Walking: city staff on their way</li>

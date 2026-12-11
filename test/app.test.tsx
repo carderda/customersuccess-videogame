@@ -157,6 +157,53 @@ describe("town map", () => {
   }, 20_000);
 });
 
+describe("map signals", () => {
+  const signOf = (name: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(name))!;
+  it("[P2-M3-01] every sign has its renewal row; 10 weeks or fewer is orange; no date is a gap", () => {
+    render(<App />);
+    expect(signOf("Kestrel Bay").querySelector(".renew")!.textContent).toBe("RENEWS IN 6 WK");
+    expect(signOf("Kestrel Bay").querySelector(".renew")!.getAttribute("data-soon")).toBe("yes");
+    expect(signOf("Harlow Grove").querySelector(".renew")!.getAttribute("data-soon")).toBe("yes");
+    expect(signOf("Banksia Heights").querySelector(".renew")!.textContent).toBe("RENEWS IN 20 WK");
+    expect(signOf("Banksia Heights").querySelector(".renew")!.getAttribute("data-soon")).toBe("no");
+    expect(signOf("Red Gum").querySelector(".renew")!.textContent).toBe("RENEWAL DATE ?");
+    expect(document.querySelectorAll(".sch .renew")).toHaveLength(6);
+  });
+
+  it("[P2-M3-02] mailboxes and speech tabs sit on exactly the homes with that contact on file, with the date and detail on hover", () => {
+    render(<App />);
+    const who = (sig: string) => [...document.querySelectorAll(`.home:has([data-signal="${sig}"])`)].map((h) => h.getAttribute("data-person")).sort();
+    expect(who("ticket")).toEqual(["ines", "priya"]);
+    expect(who("talk")).toEqual(["hale", "hamish", "ruth"]);
+    act(() => fireEvent.focus(document.querySelector('.home[data-person="priya"]')!));
+    expect(screen.getByRole("tooltip").textContent).toContain("open ticket · 18 Nov: AI feedback too generic for Year 11");
+  });
+
+  it("[P2-M3-03] nothing found shows until a person is played, then the kinds popped show over their roof", () => {
+    render(<App />);
+    expect(document.querySelectorAll(".home .found")).toHaveLength(0);
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    backToMap();
+    const tabs = [...document.querySelectorAll(".home .found")];
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const t of tabs) {
+      const kinds = t.getAttribute("data-found")!.split(",");
+      expect(kinds.length).toBeLessThanOrEqual(3);
+      expect(t.closest(".home")!.querySelector('[data-played="yes"]')).not.toBeNull();
+    }
+    const dana = document.querySelector('.home[data-person="dana"]')!;
+    act(() => fireEvent.focus(dana));
+    expect(screen.getByRole("tooltip").textContent).toContain(`you found: ${dana.querySelector(".found")!.getAttribute("data-found")!.split(",").map((k) => (k === "ai" ? "AI" : k)).join(", ")}`);
+  });
+
+  it("[P2-M3-05] the key lists the four new marks alongside fire and smoke", () => {
+    render(<App />);
+    const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
+    for (const k of ["renew", "ticket", "talk", "found", "fire", "smoke"]) expect(keys, k).toContain(k);
+  });
+});
+
 describe("fast clicks", () => {
   it("[P2-M1-06] [P2-M2-05] two quick decisions in a row both count", () => {
     render(<App />);
