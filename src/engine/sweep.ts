@@ -4,6 +4,8 @@ import type { Account } from "../domain/types";
 
 export const LENSES = ["risk", "location", "institutionType"] as const;
 export type Lens = (typeof LENSES)[number];
+/** "town" = the roaming sweep on the map: one chapter per school, any order (P2-M2-04). */
+export type SweepKind = Lens | "town";
 
 /** Fixed chapter order per lens: the guided order. */
 const ORDER: Record<Lens, readonly string[]> = {
@@ -12,19 +14,21 @@ const ORDER: Record<Lens, readonly string[]> = {
   institutionType: ["traditional", "distance-ed", "tutoring"],
 };
 
-export const LENS_LABEL: Record<Lens, string> = { risk: "Risk", location: "Location", institutionType: "School type" };
+export const LENS_LABEL: Record<SweepKind, string> = { risk: "Risk", location: "Location", institutionType: "School type", town: "Town" };
 
 /** One group of schools under the chosen lens. People = the playable teachers and admins in those schools. */
 export interface Chapter {
   readonly id: string;
-  readonly lens: Lens;
+  readonly lens: SweepKind;
   readonly group: string;
+  /** shown instead of the group word, e.g. the school's name in a town sweep */
+  readonly label?: string;
   readonly accountIds: readonly string[];
   readonly personIds: readonly string[];
 }
 
 export interface Sweep {
-  readonly lens: Lens;
+  readonly lens: SweepKind;
   readonly chapters: readonly Chapter[];
   readonly visited: ReadonlySet<string>;
 }
@@ -47,6 +51,17 @@ export function chapters(src: Source, lens: Lens): Chapter[] {
 
 export const startSweep = (src: Source, lens: Lens): Sweep => ({ lens, chapters: chapters(src, lens), visited: new Set() });
 
+// spec: P2-M2-04
+/** The roaming sweep: one chapter per school, played in any order from the town map. */
+export function startRoam(src: Source): Sweep {
+  const people = src.listPeople();
+  const chs = src.listAccounts().map((a) => ({
+    id: `town:${a.id}`, lens: "town" as const, group: a.id, label: a.name, accountIds: [a.id],
+    personIds: people.filter((p) => p.role !== "student" && p.accountId === a.id).map((p) => p.id),
+  }));
+  return { lens: "town", chapters: chs, visited: new Set() };
+}
+
 export const isChapterComplete = (s: Sweep, chapterId: string): boolean =>
   s.chapters.find((c) => c.id === chapterId)?.personIds.every((id) => s.visited.has(id)) ?? false;
 
@@ -61,6 +76,10 @@ export function progress(s: Sweep): number {
 
 /** Mark a person as visited. Guided: only people in the current chapter. Returns a new sweep. */
 export function visit(s: Sweep, personId: string): Sweep {
+  if (s.lens === "town") {
+    if (!s.chapters.some((c) => c.personIds.includes(personId))) throw new Error(`${personId} is not on the map`);
+    return { ...s, visited: new Set([...s.visited, personId]) };
+  }
   const cur = currentChapter(s);
   if (!cur || !cur.personIds.includes(personId)) throw new Error(`${personId} is not in the current chapter`);
   return { ...s, visited: new Set([...s.visited, personId]) };
@@ -71,4 +90,4 @@ const GROUP_LABEL: Record<string, string> = {
   metro: "Metro", regional: "Regional", remote: "Remote",
   traditional: "Traditional", "distance-ed": "Distance ed", tutoring: "Tutoring",
 };
-export const chapterLabel = (c: Chapter): string => GROUP_LABEL[c.group] ?? c.group;
+export const chapterLabel = (c: Chapter): string => c.label ?? GROUP_LABEL[c.group] ?? c.group;
