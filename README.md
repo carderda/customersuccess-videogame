@@ -1,6 +1,6 @@
 # customersuccess-videogame
 
-A small customer-success game set in an invented edtech world. Pick a lens, sweep chapters of schools, step into each teacher's and admin's day by popping their thought bubbles, then finish with a to-do list, the gaps you found and the patterns worth sharing with the team.
+A small customer-success game set in an invented edtech world. Watch a day pass in a living town (metro, regional, remote), open any school to step into each teacher's and admin's day by popping their thought bubbles, pin what you notice, then finish with a closing note, a to-do list, the gaps you found and the patterns worth sharing with the team.
 
 **Live:** https://carderda.github.io/customersuccess-videogame/
 
@@ -17,23 +17,27 @@ A small customer-success game set in an invented edtech world. Pick a lens, swee
    (first Source)              201 anonymous students; patterns.ts: planted traits
                           │
           ┌───────────────┴──────── src/engine (pure functions, all tested) ────────────┐
-          │ sweep.ts     lens → chapters of schools, guided order, progress %            │
+          │ sweep.ts     town: one chapter per school, any order · lens groups, progress │
+          │ town.ts      day clock: at school, on the way, home, working late, asleep    │
           │ moments.ts   3 day moments per role; choices branch                         │
           │ day.ts       one person's pass through their day                             │
           │ bubbles.ts   person + moment → bubbles (thought + cited facts, or a gap)    │
-          │ noticing.ts  chapter end: player's note first, then proposed shared traits   │
-          │ game.ts      whole-run state the screens drive                               │
+          │ noticing.ts  player's note first, then proposed shared traits per lens group │
+          │ game.ts      whole-run state the screens drive: pins, closing note           │
           │ digest.ts    actions (risk × leverage) · gaps met · insights · markdown      │
           └───────────────▲──────────────────────────────────────────────────────────────┘
                           │
-          src/ui  React screens: LensScreen (sorting table of crests) → ChapterPage
-                  (comic page: rows = people, columns = moments) → DigestScreen
+          src/ui  React screens: MapScreen (the town: clock, homes, schools, pins)
+                  ⇄ ChapterPage (one school's comic page: rows = people, columns = moments)
+                  → ClosingScreen (your note, then the game's suggestions) → DigestScreen
+                  townLayout.ts: where schools and homes sit, square roads; mapArt.ts: the map
                   art.ts: pixel sprites, rooms, bubbles, facades, crests as SVG
 ```
 
 - Students are never played: their facts are evidence in their teacher's and admin's bubbles ("14 of 20 ask the AI before me").
 - Every thought cites at least one fact; missing facts become dashed "?" gap bubbles, which log themselves when tapped.
-- Proposed shared traits stay hidden until the player has written what they noticed.
+- Proposed shared traits stay hidden until the player has written their closing note.
+- The map shows only schools and teacher/admin homes. A school with no hand-placed spot is placed automatically inside its own area.
 - Nothing is written back to any profile. A real data adapter only has to implement `Source`.
 
 ## Data
