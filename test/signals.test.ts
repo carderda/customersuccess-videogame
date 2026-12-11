@@ -40,7 +40,7 @@ describe("map signals", () => {
     // read by hand from the seed's events
     expect(tickets).toEqual(["ines", "priya"]);
     expect(talks).toEqual(["hale", "hamish", "ruth"]);
-    expect(contactOf(src, "ines").lines).toEqual(["open ticket · 20 Nov: upload failed on home internet"]);
+    expect(contactOf(src, "ines").lines).toEqual(["support ticket · 20 Nov: upload failed on home internet"]);
     expect(contactOf(src, "ruth").lines).toEqual(["email · 15 Nov: parents asking about AI use"]);
     expect(contactOf(src, "hale").lines).toEqual(["renewal call · 12 Nov: asked about next year's budget"]);
     expect(contactOf(src, "dana")).toEqual({ lines: [] }); // a login is not a contact mark

@@ -130,7 +130,7 @@ button:disabled{cursor:not-allowed}
 .map .smoke{animation:rise 2.4s ease-in-out infinite}
 .map .fire,.map .smoke{transform-box:fill-box;transform-origin:50% 100%}
 @keyframes flick{50%{transform:scaleY(1.15)}}
-@keyframes rise{0%,100%{opacity:.95;transform:none}50%{opacity:.6;transform:translate(1px,-3px)}}
+@keyframes rise{0%,100%{opacity:1;transform:none}50%{opacity:.85;transform:translate(1px,-3px)}}
 @media (prefers-reduced-motion:reduce){.map .fire,.map .smoke{animation:none}}
 .mtip{position:absolute;z-index:5;transform:translate(-50%,-100%);max-width:300px;background:var(--ink);color:#fff;padding:8px 10px;font-size:14px;line-height:1.35;pointer-events:none;white-space:normal}
 .mtip small{display:block;font-family:"JetBrains Mono",monospace;font-size:11px;color:#d8d4c4;margin-top:3px}

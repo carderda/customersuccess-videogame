@@ -26,7 +26,7 @@ export function contactOf(src: Source, personId: string): { ticket?: Event; talk
   const ticket = latest(["support_ticket"]);
   const talk = latest(["renewal_call", "email"]);
   const lines: string[] = [];
-  if (ticket) lines.push(`open ticket · ${dayOf(ticket.at)}: ${ticket.detail}`);
+  if (ticket) lines.push(`support ticket · ${dayOf(ticket.at)}: ${ticket.detail}`);
   if (talk) lines.push(`${talk.kind === "email" ? "email" : "renewal call"} · ${dayOf(talk.at)}: ${talk.detail}`);
   return { ...(ticket && { ticket }), ...(talk && { talk }), lines };
 }
