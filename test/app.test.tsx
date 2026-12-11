@@ -157,6 +157,107 @@ describe("town map", () => {
   }, 20_000);
 });
 
+describe("map signals", () => {
+  const signOf = (name: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(name))!;
+  it("[P2-M3-01] every sign has its renewal row; 10 weeks or fewer is orange; no date is a gap", () => {
+    render(<App />);
+    expect(signOf("Kestrel Bay").querySelector(".renew")!.textContent).toBe("RENEWS IN 6 WK");
+    expect(signOf("Kestrel Bay").querySelector(".renew")!.getAttribute("data-soon")).toBe("yes");
+    expect(signOf("Harlow Grove").querySelector(".renew")!.getAttribute("data-soon")).toBe("yes");
+    expect(signOf("Banksia Heights").querySelector(".renew")!.textContent).toBe("RENEWS IN 20 WK");
+    expect(signOf("Banksia Heights").querySelector(".renew")!.getAttribute("data-soon")).toBe("no");
+    expect(signOf("Red Gum").querySelector(".renew")!.textContent).toBe("RENEWAL DATE ?");
+    expect(document.querySelectorAll(".sch .renew")).toHaveLength(6);
+  });
+
+  it("[P2-M3-02] mailboxes and speech tabs sit on exactly the homes with that contact on file, with the date and detail on hover", () => {
+    render(<App />);
+    const who = (sig: string) => [...document.querySelectorAll(`.home:has([data-signal="${sig}"])`)].map((h) => h.getAttribute("data-person")).sort();
+    expect(who("ticket")).toEqual(["ines", "priya"]);
+    expect(who("talk")).toEqual(["hale", "hamish", "ruth"]);
+    act(() => fireEvent.focus(document.querySelector('.home[data-person="priya"]')!));
+    expect(screen.getByRole("tooltip").textContent).toContain("support ticket · 18 Nov: AI feedback too generic for Year 11");
+  });
+
+  it("[P2-M3-03] nothing found shows until a person is played, then the kinds popped show over their roof", () => {
+    render(<App />);
+    expect(document.querySelectorAll(".home .found")).toHaveLength(0);
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    backToMap();
+    const tabs = [...document.querySelectorAll(".home .found")];
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const t of tabs) {
+      const kinds = t.getAttribute("data-found")!.split(",");
+      expect(kinds.length).toBeLessThanOrEqual(3);
+      expect(t.closest(".home")!.querySelector('[data-played="yes"]')).not.toBeNull();
+    }
+    const dana = document.querySelector('.home[data-person="dana"]')!;
+    act(() => fireEvent.focus(dana));
+    expect(screen.getByRole("tooltip").textContent).toContain(`you found: ${dana.querySelector(".found")!.getAttribute("data-found")!.split(",").map((k) => (k === "ai" ? "AI" : k)).join(", ")}`);
+  });
+
+  it("[P2-M3-04] fire and smoke sit above their own school, clear of its frame and its label tag", () => {
+    render(<App />);
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "Risk" }))); // tags on, so the tag is drawn
+    /** One pixel rect in its school's coordinates, through the wrapper's translate and optional mirror. */
+    const pixelOf = (m: Element, r: Element) => {
+      const [tx, ty, sx = 1, sy = 1] = m.parentElement!.getAttribute("transform")!.match(/-?[\d.]+/g)!.map(Number);
+      const [x, y, w, h] = ["x", "y", "width", "height"].map((k) => Number(r.getAttribute(k)));
+      const xs = [tx! + sx * x!, tx! + sx * (x! + w!)], ys = [ty! + sy * y!, ty! + sy * (y! + h!)];
+      return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+    };
+    /** Box of a mark in its school's own coordinates, from its wrapper's translate and its pixel rects. */
+    const boxOf = (m: Element) => {
+      const ps = [...m.querySelectorAll("rect")].map((r) => pixelOf(m, r));
+      return { l: Math.min(...ps.map((p) => p.l)), t: Math.min(...ps.map((p) => p.t)), r: Math.max(...ps.map((p) => p.r)), b: Math.max(...ps.map((p) => p.b)) };
+    };
+    const hits = (a: { l: number; t: number; r: number; b: number }, b: typeof a) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    const marks = document.querySelectorAll('.sch [data-signal="fire"], .sch [data-signal="smoke"]');
+    expect(marks).toHaveLength(4);
+    for (const m of marks) {
+      const box = boxOf(m), tag = m.closest(".sch")!.querySelector(".tag rect")!;
+      const tagBox = { l: Number(tag.getAttribute("x")), t: Number(tag.getAttribute("y")), r: Number(tag.getAttribute("x")) + Number(tag.getAttribute("width")), b: Number(tag.getAttribute("y")) + Number(tag.getAttribute("height")) };
+      for (const r of m.querySelectorAll("rect")) expect(hits(pixelOf(m, r), tagBox), `a ${m.getAttribute("data-signal")} pixel hits the tag`).toBe(false);
+      expect(box.b, "sits on the roof, not inside the frame").toBeLessThanOrEqual(0);
+    }
+  });
+
+  it("[P2-M3-04] smoke rises from the top right like the fire: its first two puffs stay inside the school's right wall", () => {
+    render(<App />);
+    const frame = document.querySelector(".sch .frame")!;
+    const wall = Number(frame.getAttribute("x")) + Number(frame.getAttribute("width")); // right wall
+    for (const m of document.querySelectorAll('.sch [data-signal="smoke"]')) {
+      const [tx] = m.parentElement!.getAttribute("transform")!.match(/-?[\d.]+/g)!.map(Number);
+      const fire = Number(document.querySelector('.sch [data-signal="fire"]')!.parentElement!.getAttribute("transform")!.match(/-?[\d.]+/g)![0]);
+      expect(tx, "same x as the fire").toBe(fire);
+      const puffs = [...m.querySelectorAll(":scope > g")];
+      for (const g of puffs.slice(0, 2)) for (const r of g.querySelectorAll("rect")) expect(tx! + Number(r.getAttribute("x")) + Number(r.getAttribute("width"))).toBeLessThanOrEqual(wall);
+    }
+  });
+
+  it("[P2-M3-04] the flame has a red edge, orange body and yellow core; the smoke is three soft puffs, each paler than the last", () => {
+    render(<App />);
+    const fire = document.querySelector('[data-signal="fire"]')!;
+    const fills = new Set([...fire.querySelectorAll("rect")].map((r) => r.getAttribute("fill")));
+    for (const c of ["#e8590c", "#ff9f1c", "#ffd34d"]) expect(fills, c).toContain(c);
+    const f = [...fire.querySelectorAll("rect")].map((r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width")));
+    expect(Math.max(...f), "about twice the M2 flame (15px wide)").toBeGreaterThanOrEqual(28);
+    const smoke = document.querySelector('[data-signal="smoke"]')!;
+    expect(smoke.querySelectorAll("[stroke]"), "no outline").toHaveLength(0);
+    const ops = [...smoke.querySelectorAll(":scope > g")].map((g) => Number(g.getAttribute("opacity")));
+    expect(ops).toHaveLength(3);
+    expect(ops[0]!).toBeGreaterThan(ops[1]!);
+    expect(ops[1]!).toBeGreaterThan(ops[2]!);
+  });
+
+  it("[P2-M3-05] the key lists the four new marks alongside fire and smoke", () => {
+    render(<App />);
+    const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
+    for (const k of ["renew", "ticket", "talk", "found", "fire", "smoke"]) expect(keys, k).toContain(k);
+  });
+});
+
 describe("fast clicks", () => {
   it("[P2-M1-06] [P2-M2-05] two quick decisions in a row both count", () => {
     render(<App />);

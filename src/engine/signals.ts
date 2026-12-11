@@ -1,0 +1,44 @@
+// Map signals: what the map can show about a school or a person.
+// Only facts already on file (renewal dates, events) show up front; what the player found shows only after they found it.
+import { bubbles, type BubbleKind } from "./bubbles";
+import type { Game } from "./game";
+import type { Source } from "../domain/source";
+import type { Account, Event } from "../domain/types";
+
+/** Renewal within this many weeks is flagged on the sign. */
+export const RENEWAL_SOON_WEEKS = 10;
+
+// spec: P2-M3-01
+export function renewalOf(a: Account): { weeks?: number; soon: boolean; label: string } {
+  const weeks = a.renewalInWeeks;
+  if (weeks === undefined) return { soon: false, label: "RENEWAL DATE ?" };
+  return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: `RENEWS IN ${weeks} WK` };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-11-20T22:05:00" → "20 Nov", read straight from the date on file (no time zone shift). */
+const dayOf = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+
+// spec: P2-M3-02
+/** Contact on file for a person: their latest support ticket and latest renewal call or email, with one hover line each. */
+export function contactOf(src: Source, personId: string): { ticket?: Event; talk?: Event; lines: string[] } {
+  const latest = (kinds: string[]) => src.listEvents(personId).filter((e) => kinds.includes(e.kind)).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const ticket = latest(["support_ticket"]);
+  const talk = latest(["renewal_call", "email"]);
+  const lines: string[] = [];
+  if (ticket) lines.push(`support ticket · ${dayOf(ticket.at)}: ${ticket.detail}`);
+  if (talk) lines.push(`${talk.kind === "email" ? "email" : "renewal call"} · ${dayOf(talk.at)}: ${talk.detail}`);
+  return { ...(ticket && { ticket }), ...(talk && { talk }), lines };
+}
+
+// spec: P2-M3-03
+export const FOUND_ORDER: readonly BubbleKind[] = ["worry", "time", "gap", "ai", "trust", "pride"];
+
+/** The kinds of bubble the player popped at a person whose day is played: at most three, in FOUND_ORDER. Empty before they are played. */
+export function foundAt(src: Source, g: Game, personId: string): BubbleKind[] {
+  const day = g.days[personId];
+  if (!day) return [];
+  const kinds = new Set<BubbleKind>();
+  for (const mid of day.path) for (const b of bubbles(src, personId, mid)) if (g.popped.includes(`${personId}|${b.id}`)) kinds.add(b.kind);
+  return FOUND_ORDER.filter((k) => kinds.has(k)).slice(0, 3);
+}

@@ -47,7 +47,7 @@ const SCHOOL_AT: Record<string, Pt> = {
 };
 const HOME_AT: Record<string, Pt[]> = {
   "kestrel-bay": [[95, 285], [205, 285], [275, 55], [100, 620]],
-  "banksia-heights": [[335, 285], [440, 285], [450, 45]],
+  "banksia-heights": [[335, 285], [440, 285], [400, 45]],
   "north-point": [[220, 640], [395, 640]],
   "harlow-grove": [[530, 55], [680, 55], [640, 300]],
   "red-gum": [[590, 670], [790, 670], [790, 420]],

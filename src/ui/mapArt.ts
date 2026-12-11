@@ -56,17 +56,41 @@ export function areaLabelsSvg(): string {
 
 // spec: P2-M2-03
 /** A small pixel fire, for a high-risk school's roof. */
-export const fireSvg = (u = 3) => {
-  const px: [number, number, string][] = [
-    [2, 0, "#ffd34d"], [1, 1, "#ff9f1c"], [2, 1, "#ffd34d"], [3, 1, "#ff9f1c"], [0, 2, "#e8590c"], [1, 2, "#ff9f1c"], [2, 2, "#ffd34d"], [3, 2, "#ff9f1c"], [4, 2, "#e8590c"],
-    [0, 3, "#e8590c"], [1, 3, "#ff9f1c"], [2, 3, "#ffd34d"], [3, 3, "#ff9f1c"], [4, 3, "#e8590c"], [1, 4, "#c2410c"], [2, 4, "#e8590c"], [3, 4, "#c2410c"],
-  ];
-  return px.map(([x, y, c]) => `<rect x="${x * u}" y="${y * u}" width="${u}" height="${u}" fill="${c}"/>`).join("");
+export const fireSvg = (u = 4) => {
+  // 7 × 9 pixel flame: red edge, orange body, yellow core
+  const rows = ["...X...", "..XX...", "..XXX.X", ".XXXXXX", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX.."];
+  const on = (x: number, y: number) => rows[y]?.[x] === "X";
+  let o = "";
+  rows.forEach((r, y) => r.split("").forEach((c, x) => {
+    if (c !== "X") return;
+    const edge = !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
+    const core = !edge && y >= 4 && x >= 2 && x <= 4;
+    o += `<rect x="${x * u}" y="${y * u}" width="${u}" height="${u}" fill="${edge ? (y >= 7 ? "#a8320a" : "#e8590c") : core ? "#ffd34d" : "#ff9f1c"}"/>`;
+  }));
+  return o;
 };
 
-/** A plume of grey smoke, for a medium-risk school's roof. */
-export const smokeSvg = () =>
-  `<circle cx="6" cy="16" r="5" fill="#9a9a96"/><circle cx="11" cy="9" r="6" fill="#b4b4b0"/><circle cx="7" cy="2" r="4.5" fill="#cfcfcb"/>`;
+/** Medium-risk smoke: a fading trail of three lumpy puffs, no outline, each bigger, paler and thinner than the last,
+ *  like chimney smoke thinning out. Dark enough at the roof to stand out on grey streets and red dirt. */
+const PUFFS: { opacity: number; shade: string; lit: string; lumps: [number, number, number][] }[] = [
+  { opacity: 1, shade: "#3e4044", lit: "#5f6165", lumps: [[3, 19, 1.7], [4.3, 18.1, 1.4]] },
+  { opacity: 0.92, shade: "#55575b", lit: "#7e8084", lumps: [[6, 14.4, 2.4], [7.7, 13.3, 2], [5, 13.4, 1.6]] },
+  { opacity: 0.8, shade: "#6f7175", lit: "#a2a4a7", lumps: [[11, 8.4, 3.2], [13.5, 7.1, 2.7], [9.2, 7.1, 2.3], [12.1, 5.4, 2.3]] },
+];
+export const smokeSvg = (u = 2.6) => {
+  let o = "";
+  for (const p of PUFFS) {
+    o += `<g opacity="${p.opacity}">`;
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 18; x++) {
+      const hit = p.lumps.find(([cx, cy, r]) => (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r);
+      if (!hit) continue;
+      const lit = (x + 0.5 - hit[0] + (y + 0.5 - hit[1])) / hit[2] < -0.3;
+      o += `<rect x="${(x * u).toFixed(1)}" y="${(y * u).toFixed(1)}" width="${u}" height="${u}" fill="${lit ? p.lit : p.shade}"/>`;
+    }
+    o += "</g>";
+  }
+  return o;
+};
 
 /** A small ute: everyone outside the city drives. */
 export const uteSvg = (c: string) =>
