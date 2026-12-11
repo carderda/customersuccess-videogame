@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seedSource } from "../src/seed/seedSource";
 import { bubbles, moodOf, type Bubble } from "../src/engine/bubbles";
-import { choose, currentMoment, dayMap, startDay } from "../src/engine/day";
+import { choose, currentMoment, dayTrail, startDay } from "../src/engine/day";
 import { chooseOption, enterPerson, newGame, schoolSignals, tapBubble } from "../src/engine/game";
 import { MOMENTS } from "../src/engine/moments";
 import { scene } from "../src/ui/art";
@@ -77,30 +77,22 @@ describe("faces, props and single facts", () => {
   });
 });
 
-describe("map of the day", () => {
-  const state = (map: ReturnType<typeof dayMap>, id: string) => map.nodes.find((n) => n.id === id)!.state;
-  it("[P2-M1-03] an unvisited person's map has every moment unseen and no path", () => {
-    const map = dayMap("teacher", undefined);
-    expect(map.nodes).toHaveLength(5);
-    expect(map.nodes.every((n) => n.state === "unseen")).toBe(true);
-    expect(map.edges.some((e) => e.taken)).toBe(false);
+describe("trail of choices", () => {
+  it("[P2-M1-03] an unvisited person has no trail", () => {
+    expect(dayTrail(undefined)).toEqual([]);
   });
-  it("[P2-M1-03] the map marks seen, now and unseen, and inks only the path taken", () => {
-    let d = startDay("dana", "teacher");
-    expect(state(dayMap("teacher", d), "t-330")).toBe("now");
-    d = choose(choose(d, "look"), "hand");
-    const map = dayMap("teacher", d);
-    expect(state(map, "t-330")).toBe("seen");
-    expect(state(map, "t-600-class")).toBe("seen");
-    expect(state(map, "t-600-staff")).toBe("unseen");
-    expect(state(map, "t-940-hand")).toBe("now");
-    expect(map.edges.filter((e) => e.taken).map((e) => `${e.from}>${e.to}`)).toEqual(["t-330>t-600-class", "t-600-class>t-940-hand"]);
-    const done = dayMap("teacher", choose(d, "end"));
-    expect(done.nodes.filter((n) => n.state === "seen").map((n) => n.id)).toEqual(["t-330", "t-600-class", "t-940-hand"]);
+  it("[P2-M1-03] each fork names the option taken and the one not taken, in order, and marks the moment now", () => {
+    const d = choose(choose(startDay("dana", "teacher"), "look"), "hand");
+    const t = dayTrail(d);
+    expect(t.map((s) => [s.time, s.chosen ?? null, s.state])).toEqual([["3:30 pm", "look", "seen"], ["6:00 pm", "hand", "seen"], ["9:40 pm", null, "now"]]);
+    expect(t[0]!.options.map((o) => o.short)).toEqual(["Check work", "Staffroom"]);
+    expect(t[1]!.options.map((o) => o.short)).toEqual(["By hand", "Try AI"]);
+    expect(t[0]!.options[1]!.label).toBe("Chat in the staffroom");
   });
-  it("[P2-M1-03] the map has one column per moment slot, for admins too", () => {
-    const map = dayMap("admin", undefined);
-    expect(map.nodes.map((n) => n.slot)).toEqual([0, 1, 1, 2, 2]);
+  it("[P2-M1-03] a finished day ends with how it ended", () => {
+    const t = dayTrail(choose(choose(choose(startDay("hale", "admin"), "ask"), "later"), "end"));
+    expect(t.map((s) => s.chosen)).toEqual(["ask", "later", "end"]);
+    expect(t.every((s) => s.state === "seen")).toBe(true);
   });
 });
 

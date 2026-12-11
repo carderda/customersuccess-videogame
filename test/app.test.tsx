@@ -71,12 +71,18 @@ describe("show, don't say", () => {
     expect(choice.disabled).toBe(false);
   });
 
-  it("[P2-M1-03] each row maps the day and the header shows weeks to renewal with what was found", () => {
+  it("[P2-M1-03] a row's trail names the choice taken and the one not taken; the header shows weeks to renewal", () => {
     render(<App />);
     act(() => fireEvent.click(screen.getByText(/Start the sweep/)));
-    expect(screen.getAllByRole("img", { name: "Day map: 0 of 3 moments seen" }).length).toBeGreaterThan(0);
+    expect(document.querySelectorAll(".trail")).toHaveLength(0);
     expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
     act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
-    expect(screen.getAllByRole("img", { name: "Day map: 1 of 3 moments seen" })).toHaveLength(1);
+    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
+    act(() => fireEvent.click(screen.getByRole("button", { name: /^Check work:/ })));
+    const trail = screen.getByRole("list", { name: /Dana's choices/ });
+    expect(trail.querySelector(".took")!.textContent).toContain("Check work");
+    expect(trail.querySelector(".not")!.textContent).toContain("Staffroom");
+    expect(trail.querySelector(".not")!.getAttribute("title")).toBe("Chat in the staffroom");
+    expect(trail.textContent).toContain("now");
   });
 });
