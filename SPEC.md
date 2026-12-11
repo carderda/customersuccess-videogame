@@ -139,3 +139,4 @@ Design: `docs/design/signals.html` (A + C, approved by Carson 11 Dec 2026; smoke
 - CHANGE 2026-12-11: P2-M1-07 rev 1: the digest also lists pins with their time and the schools not visited.
 - CHANGE 2026-12-11: the "Dropped or shortened" lines on free-roam navigation and guided chapter order no longer apply: both are settled by M2 (town map, roam in any order).
 - CHANGE 2026-12-11: devices: every UI acceptance line is checked at 1280x800 (laptop) and 390x844 (phone).
+- CHANGE 2026-12-11: P2-M2-04 rev 1: a reload restores the game and the screen; browser Back from a school returns to the map.

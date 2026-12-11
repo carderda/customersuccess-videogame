@@ -104,6 +104,8 @@ export function bubble(k: IconKind, cx: number, cy: number, size: number, state:
   s += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${fill}" stroke="${gap ? "#8a8778" : "#14161a"}" stroke-width="2"${gap ? ' stroke-dasharray="5 4"' : ""}/>`;
   s += icon(k, x + p * 2, y + p * 2, p, ic);
   if (state === "lit") s += `<rect x="${x - 5}" y="${y - 5}" width="${w + 10}" height="${w + 10}" fill="none" stroke="#14161a" stroke-width="2"/>`;
+  // spec: P2-M1-05 — an invisible 44 × 44 hit area (at least 44 CSS px once the panel is drawn at its usual size or larger)
+  if (id) { const hit = Math.max(44, w); s += `<rect data-hit="" x="${cx - hit / 2}" y="${cy - hit / 2}" width="${hit}" height="${hit}" fill="transparent"/>`; }
   return s + "</g>";
 }
 
