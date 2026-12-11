@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep People Colour</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--ground:#f3f1e8;--dot:#cfcbb8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;color:var(--ink);font-family:"STIX Two Text",serif;padding:32px 16px 48px}
+.wrap{max-width:1200px;margin:0 auto}
+h1,.lbl,.cap{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:14px;margin:0 0 4px}.lbl{font-size:12px}.cap{font-size:11px;letter-spacing:.06em}
+.sub{font-size:17px;margin:0 0 28px;max-width:880px}
+.dir{position:relative;border:2px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);margin:0 0 44px;padding:26px 22px 18px}
+.legend{position:absolute;top:-11px;left:18px;background:var(--ink);color:#fff;padding:3px 10px}
+.why{font-size:15px;line-height:1.45;margin:0 0 16px;max-width:940px}
+.row{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:14px}
+.cell{border:2px solid var(--ink);padding:12px 8px 8px;height:250px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px}
+.small{display:flex;gap:12px;align-items:flex-end}
+.small svg{height:48px;width:auto}
+.sw{display:flex;gap:4px;margin-top:-4px}.sw i{width:12px;height:12px;border:1px solid var(--ink);display:block}
+@media (max-width:820px){.row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>P2 Sweep · the person · 3 colour options</h1>
+<p class="sub">16 × 27, locked. The admin's clipboard is gone and the teacher keeps the mug. Skin and hair stay the same across all three options (each person has their own) so that only the clothes change between options. A palette can be picked per character, so mixing is fine.</p>
+<div id="opts"></div>
+</div>
+<script>
+const head16=["....HHHHHHHH....","...HHHHHHHHHH...","...HHSSSSSSHH...","...HSSSSSSSSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......"];
+const legs16=["...PPPPPPPPPP...","...PPPPPPPPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."];
+const S16={
+ teacher:[...head16,"..TTTTTWWTTTTT..",".TTTTTTWWTTTTTT.",".TTTTTTWWTTTTTT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".SSTTTTWWTTTTSS.",...legs16],
+ student:["","","",
+  "....HHHHHHHH....","...HHHHHHHHHH...","...HHHHHHHHHH...","...HSHHSSHHSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......",
+  "..UUYUUUUUUYUU..",".UUUYUUUUUUYUUU.",".UuUYUUUUUUYUuU.",".UuUYUUUUUUYUuU.",".UuUYUuuuuUYUuU.",".UuUUUuuuuUUUuU.",".SSUUUUUUUUUUSS.",
+  "...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."],
+ admin:["....HHHHHHHH....","...HHHHHHHHHH...","...HHHHSSSSSH...","...HSSSSSSSSH...",...head16.slice(4),
+  "..AAAAWRRWAAAA..",".AAAAAWRRWAAAAA.",".AaAAAWRRWAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAAAAAAAAaA.",".SSAAAAAAAAAASS.",...legs16.map(r=>r.replace(/P/g,'a'))]
+};
+const MUG=[[15,16,'K'],[16,16,'K'],[17,16,'K'],[15,17,'K'],[16,17,'G'],[17,17,'K'],[18,17,'K'],[15,18,'K'],[16,18,'G'],[17,18,'K'],[18,18,'K'],[15,19,'K'],[16,19,'K'],[17,19,'K'],[16,14,'L'],[17,13,'L'],[15,12,'L'],[16,11,'L']];
+/* each person keeps their own skin + hair */
+const BODY={teacher:{S:'#c68e64',M:'#8f5a3c',H:'#2e211a'},student:{S:'#8d5a3b',M:'#5e3622',H:'#1d1512'},admin:{S:'#f0c9a6',M:'#b8806a',H:'#9a8a78'}};
+const BASE={E:'#1d1816',K:'#1d1816',L:'#d8d2c4',B:'#2a2420',W:'#f6f1e3'};
+const OPTS=[
+ {k:'[1] Staffroom · muted, warm · closest to your signals',why:'Corduroy, wool and chalk tones, like a 2000s school photo. Calm enough that the bubbles stay the loudest thing on screen. Teacher: mustard cardigan. Student: teal hoodie with a terracotta pack. Admin: navy suit with a burgundy tie.',
+  p:{teacher:{T:'#c9a24a',t:'#a8842f',P:'#4b5163',G:'#f6f1e3'},student:{U:'#4f8a86',u:'#3d6f6c',Y:'#c0643c',y:'#93492a',P:'#3e4f72'},admin:{A:'#2f3a52',a:'#232c40',R:'#8e2b36'}}},
+ {k:'[2] Risograph · three spot inks · stretch',why:'<b>Borrowed from outside your board: risograph printing.</b> The clothes use only three inks (federal blue, bright red, sunflower yellow) plus their overprints, like a zine. It looks like printed matter, not an app, and the clothes share a set palette across the whole cast.',
+  p:{teacher:{T:'#f15060',t:'#c93c4a',P:'#3d5588',G:'#ffe36e'},student:{U:'#ffd23f',u:'#e0b020',Y:'#3d5588',y:'#2c406b',P:'#3d5588'},admin:{A:'#3d5588',a:'#2c406b',R:'#f15060'}}},
+ {k:'[3] Toybox · saturated · wildcard',why:'<b>Breaks your "neat, calm, 2005–2015 software" signal on purpose.</b> Loud mobile-game colours that make each role pop from across a busy scene. The cost is that the figures may out-shout the thought bubbles, which carry the actual meaning.',
+  p:{teacher:{T:'#7b4bd1',t:'#5f36ad',P:'#26262e',G:'#ff5a8a'},student:{U:'#ff7a1a',u:'#d95f00',Y:'#18b6d6',y:'#0f8aa3',P:'#2a5bd7'},admin:{A:'#1f4fb8',a:'#173c8c',R:'#ffc400'}}}
+];
+function svg(role,pal,h){
+ const P={...BASE,...BODY[role],...pal};const rows=27,cols=16,u=10;
+ const g=[...S16[role]];while(g.length<rows)g.unshift('');
+ let s='';g.forEach((row,y)=>row.split('').forEach((c,x)=>{if(P[c])s+=`<rect x="${(x+5)*u}" y="${y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`}));
+ if(role==='teacher')MUG.forEach(([x,y,c])=>s+=`<rect x="${(x+5)*u}" y="${y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`);
+ return `<svg viewBox="0 0 ${(cols+10)*u} ${rows*u}" height="${h}" shape-rendering="crispEdges">${s}</svg>`;
+}
+const R=['teacher','student','admin'];
+document.getElementById('opts').innerHTML=OPTS.map(o=>`<section class="dir"><div class="legend lbl">${o.k}</div><p class="why">${o.why}</p><div class="row">${
+ R.map(r=>`<div class="cell">${svg(r,o.p[r],190)}<div class="sw">${Object.values(o.p[r]).map(c=>`<i style="background:${c}"></i>`).join('')}</div><div class="cap">${r}</div></div>`).join('')
+}<div class="cell"><div class="small">${R.map(r=>svg(r,o.p[r],48)).join('')}</div><div class="cap">At 48 px</div></div></div></section>`).join('');
+</script>
+</body>
+</html>

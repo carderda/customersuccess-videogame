@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep Unified Scene</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14161a;--ground:#f3f1e8;--dot:#cfcbb8;--grey:#8a8778}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:16px 16px;color:var(--ink);font-family:"STIX Two Text",serif;padding:32px 16px 64px}
+.wrap{max-width:1200px;margin:0 auto}
+h1,.lbl,.cap{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:14px;margin:0 0 4px}.lbl{font-size:12px}.cap{font-size:11px;letter-spacing:.06em}
+.sub{font-size:17px;margin:0 0 30px;max-width:900px}
+.dir{position:relative;border:2px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);margin:0 0 60px;padding:28px 24px 22px}
+.legend{position:absolute;top:-11px;left:18px;background:var(--ink);color:#fff;padding:3px 10px}
+.why{font-size:15px;line-height:1.45;margin:0 0 18px;max-width:940px}
+.panel{position:relative;border:2px solid var(--ink);background:#fff}
+.panel>.l2{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;z-index:2}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.bar{height:12px;border:2px solid var(--ink);flex:1;position:relative}.bar i{position:absolute;inset:0;width:40%;background:var(--ink)}
+.ev{border:2px solid var(--ink);padding:10px 12px;margin:0 0 12px;box-shadow:3px 3px 0 var(--ink)}
+.ev .f{font-size:16px;margin:2px 0 8px}
+.meta{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a}
+.gapcard{border:2px dashed var(--grey);box-shadow:none;color:#55534a}
+.choice{border:2px solid var(--ink);padding:10px 12px;font-size:16px;display:flex;gap:10px;align-items:center;background:#fff;box-shadow:3px 3px 0 var(--ink)}
+.note{font-family:"JetBrains Mono",monospace;font-size:11px;color:#55534a;margin-top:12px;line-height:1.5}
+svg{display:block}
+.strip{display:grid;grid-template-columns:1fr 1fr 2.3fr 1fr;gap:14px;align-items:end}
+.gutter{border-top:2px solid var(--ink);padding:8px 12px;font-size:15px;display:flex;gap:10px;align-items:center}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.cell{border:2px solid var(--ink);background:#fff}
+.cell .n{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;padding:6px 8px 0}
+.cell.sel{box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);padding:4px 8px;background:#fff;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.chip.on{background:var(--ink);color:#fff}
+.chip.lock{border-style:dashed;border-color:var(--grey);color:var(--grey)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.row{flex-direction:column}.strip{grid-template-columns:1fr 1fr}.grid6{grid-template-columns:repeat(3,1fr)}.cmp{grid-template-columns:1fr}}
+</style>
+<style>
+.page{display:grid;grid-template-columns:130px repeat(3,1fr);gap:10px;align-items:stretch}
+.hd{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:0 2px 2px}
+.who{display:flex;flex-direction:column;justify-content:center;gap:4px;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.who small{font-weight:400;color:#55534a}
+.pc{border:2px solid var(--ink);background:#fff;position:relative}
+.pc.blank{border:2px dashed var(--grey);background:repeating-linear-gradient(45deg,#fff 0 8px,#f6f4ec 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--grey);font-family:"JetBrains Mono",monospace;font-size:11px;min-height:96px}
+.pc.now{box-shadow:5px 5px 0 var(--ink);transform:translate(-2px,-2px)}
+.rowgut{grid-column:2 / span 3;border:2px solid var(--ink);border-top:none;margin-top:-10px;padding:8px 12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:15px}
+.lc{display:inline-flex;gap:8px;align-items:center;border:2px solid var(--ink);padding:6px 10px;box-shadow:3px 3px 0 var(--ink);font-size:14px;background:#fff}
+.colhi{outline:3px solid var(--ink);outline-offset:3px}
+.notice{border:2px solid var(--ink);padding:12px 14px;margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.prop{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--ink);padding:8px 10px;margin-top:8px;font-size:15px}
+.mini{display:flex;gap:18px;align-items:center}
+.mini .box{border:2px solid var(--ink);padding:8px;width:280px}
+.arrow{font-family:"JetBrains Mono",monospace;font-size:22px}
+</style></head><body><div class="wrap">
+<h1>P2 Sweep · comic + small multiples, unified</h1>
+<p class="sub"><b>U1: the chapter is one comic page.</b> Each row is one person's day as a strip, and each column is the same time of day across everyone, so reading <i>across</i> a row tells a story and reading <i>down</i> a column compares people (small multiples). Pixel icons sit in the bubbles, and line icons mark the decisions.</p>
+
+<section class="dir"><div class="legend lbl">[U1 · during play] Chapter page, filling in as you go</div>
+<p class="why">People you haven't visited are blank panels. The current person's row is raised, and their newest panel is where you pop bubbles; the evidence and choices sit in the gutter under that row. Once someone is visited, their panels stay filled in. The icon key is locked (dashed) until the chapter ends, so the pattern can't be spotted early.</p>
+<div class="top"><span class="lbl">Lens: risk › ch 1 of 3 · high risk</span><div class="bar"><i style="width:30%"></i></div><span class="lbl">1.5 / 5 people</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="key1"></div>
+<div class="page" id="page1"></div>
+</section>
+
+<section class="dir"><div class="legend lbl">[U1 · chapter end] Notice first, then the key unlocks</div>
+<p class="why">Every row is filled in. Step 1: you write what you noticed, with no hints shown. Step 2: the key unlocks and the game proposes a shared trait. Tapping "time" lights it across the page, and here it lights up the <b>whole 9:40 pm column</b>: 4 of 5 people are under time pressure at night. You accept or reject each proposal.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="key2"></div>
+<div class="page" id="page2"></div>
+<div class="notice">
+ <div><div class="lbl" style="margin-bottom:8px">[1 · What did you notice?]</div><div style="border:2px solid var(--ink);padding:10px;min-height:70px;font-size:16px;font-style:italic">Most of them are still working late. Mr Hale doesn't seem to know.</div><div class="note">Submitted · proposals unlocked</div></div>
+ <div><div class="lbl" style="margin-bottom:8px">[2 · The game suggests]</div>
+  <div class="prop"><span id="p1"></span><span style="display:flex;gap:8px"><span class="lc" id="acc"></span><span class="lc" id="rej"></span></span></div>
+  <div class="prop"><span id="p2"></span><span style="display:flex;gap:8px"><span class="lc" id="acc2"></span><span class="lc" id="rej2"></span></span></div>
+ </div>
+</div>
+</section>
+
+<section class="dir"><div class="legend lbl">[U2 · simpler] Two screens: page ↔ strip</div>
+<p class="why">The same parts split across two screens. The chapter page is a hub of small thumbnails; tapping a person opens their day full-width as a comic strip (mock-up B), and when you finish you're back on the page with their row filled in. Each screen has a lower load, but you lose seeing your current panel alongside everyone else's.</p>
+<div class="mini"><div class="box" id="u2a"></div><div class="arrow">⇄</div><div class="box" style="width:520px" id="u2b"></div></div>
+</section>
+</div>
+<script>
+/* ===== cast (locked 16x27, Staffroom palette) ===== */
+const head=["....HHHHHHHH....","...HHHHHHHHHH...","...HHSSSSSSHH...","...HSSSSSSSSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......"];
+const legs=["...PPPPPPPPPP...","...PPPPPPPPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."];
+const SPR={
+ teacher:[...head,"..TTTTTWWTTTTT..",".TTTTTTWWTTTTTT.",".TTTTTTWWTTTTTT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".TtTTTTWWTTTTtT.",".SSTTTTWWTTTTSS.",...legs],
+ student:["","","","....HHHHHHHH....","...HHHHHHHHHH...","...HHHHHHHHHH...","...HSHHSSHHSH...","...SSSSSSSSSS...","...SSESSSSESS...","...SSSSSSSSSS...","...SSSSMMSSSS...","....SSSSSSSS....","......SSSS......",
+  "..UUYUUUUUUYUU..",".UUUYUUUUUUYUUU.",".UuUYUUUUUUYUuU.",".UuUYUUUUUUYUuU.",".UuUYUuuuuUYUuU.",".UuUUUuuuuUUUuU.",".SSUUUUUUUUUUSS.",
+  "...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...PPPP..PPPP...","...BBBB..BBBB..."],
+ admin:["....HHHHHHHH....","...HHHHHHHHHH...","...HHHHSSSSSH...","...HSSSSSSSSH...",...head.slice(4),
+  "..AAAAWRRWAAAA..",".AAAAAWRRWAAAAA.",".AaAAAWRRWAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAARRAAAAaA.",".AaAAAAAAAAAAaA.",".SSAAAAAAAAAASS.",...legs.map(r=>r.replace(/P/g,'a'))]
+};
+const MUG=[[15,16,'K'],[16,16,'K'],[17,16,'K'],[15,17,'K'],[16,17,'G'],[17,17,'K'],[18,17,'K'],[15,18,'K'],[16,18,'G'],[17,18,'K'],[18,18,'K'],[15,19,'K'],[16,19,'K'],[17,19,'K'],[16,14,'L'],[17,13,'L'],[15,12,'L'],[16,11,'L']];
+const CLOTHES={teacher:{T:'#c9a24a',t:'#a8842f',P:'#4b5163',G:'#f6f1e3'},student:{U:'#4f8a86',u:'#3d6f6c',Y:'#c0643c',y:'#93492a',P:'#3e4f72'},admin:{A:'#2f3a52',a:'#232c40',R:'#8e2b36'}};
+const BASE={E:'#1d1816',K:'#1d1816',L:'#e8e2d4',B:'#2a2420',W:'#f6f1e3'};
+const BODIES={dana:{S:'#c68e64',M:'#8f5a3c',H:'#2e211a'},priya:{S:'#a8724f',M:'#744430',H:'#171210'},hale:{S:'#f0c9a6',M:'#b8806a',H:'#9a8a78'},sam:{S:'#8d5a3b',M:'#5e3622',H:'#1d1512'},ines:{S:'#e2b48e',M:'#a8705a',H:'#7a4a28'},kofi:{S:'#6e4630',M:'#4a2a1c',H:'#151010'}};
+function sprite(role,body,x0,y0,u,opts={}){
+ const P={...BASE,...BODIES[body],...CLOTHES[role]};const g=[...SPR[role]];while(g.length<27)g.unshift('');
+ let s=`<g${opts.fade?' opacity=".35"':''}>`;
+ g.forEach((row,y)=>row.split('').forEach((c,x)=>{if(P[c])s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`}));
+ if(role==='teacher')MUG.forEach(([x,y,c])=>s+=`<rect x="${x0+x*u}" y="${y0+y*u}" width="${u}" height="${u}" fill="${P[c]}"/>`);
+ return s+'</g>';
+}
+/* ===== pixel icons 9x9 ===== */
+const ICON={
+ time:["..XXXXX..",".X.....X.","X...X...X","X...X...X","X...XXX.X","X.......X","X.......X",".X.....X.","..XXXXX.."],
+ ai:["....X....","....X....","...XXX...","..XXXXX..","XXXXXXXXX","..XXXXX..","...XXX...","....X....","....X...."],
+ pride:["....X....","...XXX...","...XXX...","XXXXXXXXX",".XXXXXXX.","..XXXXX..","..XXXXX..",".XXX.XXX.",".XX...XX."],
+ trust:["XXXXXXXXX","X.......X","X......XX","X.....X.X","XX...X..X",".XX.X..X.","..XX..X..","...X.X...","....X...."],
+ worry:["...XXX...",".XX...XX.","X.......X","X.......X",".XXXXXXX.",".........",".X..X..X.","X..X..X..","........."],
+ gap:["..XXXXX..",".XX...XX.",".......XX","......XX.","....XX...","....X....",".........","....X....","........."]
+};
+const LINE={ // thin line versions for the comparison
+ time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+ ai:'<path d="M12 3c.8 4.5 2.5 6.2 7 7-4.5.8-6.2 2.5-7 7-.8-4.5-2.5-6.2-7-7 4.5-.8 6.2-2.5 7-7z"/>',
+ pride:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8L3.6 9.6l5.8-.8z"/>',
+ gap:'<path d="M9.2 9a3 3 0 1 1 4.2 2.8c-.9.4-1.4 1.1-1.4 2.1v.6"/><circle cx="12" cy="18" r=".6"/>'
+};
+function icon(k,x,y,p,col){let s='';ICON[k].forEach((r,j)=>r.split('').forEach((c,i)=>{if(c==='X')s+=`<rect x="${x+i*p}" y="${y+j*p}" width="${p}" height="${p}" fill="${col}"/>`}));return s;}
+/* bubble: boxed (hard shadow), states: idle | popped | gap | faded | lit */
+function bubble(k,cx,cy,size,state,opts={}){
+ const p=Math.round(size/13),w=p*13,x=cx-w/2,y=cy-w/2,gap=k==='gap';
+ const fill=state==='popped'||state==='lit'?'#14161a':'#fff', ic=state==='popped'||state==='lit'?'#fff':gap?'#8a8778':'#14161a';
+ let s=`<g${state==='faded'?' opacity=".35"':''}>`;
+ if(!gap&&state!=='faded')s+=`<rect x="${x+3}" y="${y+3}" width="${w}" height="${w}" fill="#14161a"/>`;
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="${fill}" stroke="${gap?'#8a8778':'#14161a'}" stroke-width="2" ${gap?'stroke-dasharray="5 4"':''}/>`;
+ if(opts.line){s+=`<g transform="translate(${x+p*2},${y+p*2}) scale(${p*9/24})" fill="none" stroke="${ic}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LINE[k]||''}</g>`;}
+ else s+=icon(k,x+p*2,y+p*2,p,ic);
+ if(opts.n)s+=`<rect x="${x+w-8}" y="${y-10}" width="18" height="18" fill="#fff" stroke="#14161a" stroke-width="2"/><text x="${x+w+1}" y="${y+4}" font-size="12" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">${opts.n}</text>`;
+ return s+'</g>';
+}
+/* ===== pixel rooms (u = pixel unit) ===== */
+function room(kind,u,W,H){
+ const R=(x,y,w,h,c)=>`<rect x="${x*u}" y="${y*u}" width="${w*u}" height="${h*u}" fill="${c}"/>`;
+ const fl=H-8;let s='';
+ if(kind==='desk'){ // home, night
+  s+=R(0,0,W,fl,'#d8c7a4')+R(0,fl,W,8,'#7a5a3e')+R(0,fl,W,1,'#5e4430');
+  s+=R(W-30,8,18,15,'#5a4030')+R(W-29,9,16,13,'#26304a')+R(W-21,9,1,13,'#5a4030')+R(W-29,15,16,1,'#5a4030')+R(W-26,11,3,3,'#efe3a8')+R(W-17,17,1,1,'#efe3a8')+R(W-15,11,1,1,'#efe3a8');
+  // lamp glow
+  s+=`<circle cx="${(W-24)*u}" cy="${(fl-20)*u}" r="${9*u}" fill="#f6e7a8" opacity=".55"/>`;
+  s+=R(W-58,fl-12,40,2,'#8a5a3a')+R(W-57,fl-10,2,10,'#6e4630')+R(W-21,fl-10,2,10,'#6e4630');
+  s+=R(W-52,fl-20,12,8,'#3a3c40')+R(W-51,fl-19,10,6,'#a8c6d8')+R(W-54,fl-13,16,1,'#55534a');
+  s+=R(W-35,fl-15,8,3,'#fbf8f0')+R(W-35,fl-14,8,1,'#d8d2c4');
+  s+=R(W-25,fl-13,4,1,'#1d1816')+R(W-24,fl-21,1,8,'#1d1816')+R(W-27,fl-23,6,2,'#c9a24a');
+ }
+ if(kind==='staff'){
+  s+=R(0,0,W,fl,'#c8cfba')+R(0,fl,W,8,'#9a9a8a')+R(0,fl,W,1,'#7a7a6c');
+  s+=R(4,6,22,14,'#b08a5a')+R(6,8,6,5,'#fbf8f0')+R(14,9,5,6,'#f2df9c')+R(20,8,4,4,'#e9b2a0')+R(8,14,8,4,'#cfe0ea');
+  s+=R(W-20,fl-10,18,2,'#8a8a7a')+R(W-16,fl-15,5,5,'#55534a')+R(W-15,fl-16,3,1,'#55534a');
+ }
+ if(kind==='home'){ // early evening
+  s+=R(0,0,W,fl,'#e6d3b0')+R(0,fl,W,8,'#8a6a4a')+R(0,fl,W,1,'#6e5238');
+  s+=R(W-26,6,16,14,'#5a4030')+R(W-25,7,14,12,'#f0a868')+R(W-25,13,14,6,'#e08a5a')+R(W-18,7,1,12,'#5a4030');
+  s+=R(4,fl-9,24,9,'#6f8a9a')+R(4,fl-12,24,4,'#5c7585')+R(3,fl-9,2,9,'#5c7585')+R(27,fl-9,2,9,'#5c7585');
+ }
+ if(kind==='plain'){s+=R(0,fl,W,1,'#14161a');}
+ return s;
+}
+function scene(o){
+ const u=o.u,W=o.W,H=o.H,fl=H-8;
+ let s=room(o.room,u,W,H);
+ const fx=o.fx,fy=fl-27;
+ s+=sprite(o.role,o.body,fx*u,fy*u,u,{fade:o.fade});
+ const hx=(fx+8)*u, top=fy*u+ (o.role==='student'?3*u:0);
+ const n=o.bubbles.length, sz=o.bsize, gap=sz*0.55;
+ o.bubbles.forEach((b,i)=>{
+  const off=(i-(n-1)/2)*(sz+gap), cx=hx+off, cy=top-sz*0.85-(1-Math.pow(Math.abs(off)/((n-1)/2*(sz+gap)||1),2))*sz*0.35;
+  s+=bubble(b.k,cx,cy,sz,b.s,{n:b.n,line:o.line});
+ });
+ if(o.thought){const t=o.thought;s+=`<g><rect x="${t.x+3}" y="${t.y+3}" width="${t.w}" height="54" fill="#14161a"/><rect x="${t.x}" y="${t.y}" width="${t.w}" height="54" fill="#fff" stroke="#14161a" stroke-width="2"/><path d="M${t.x+40} ${t.y+54} L${t.x+40} ${t.y+146}" stroke="#14161a" stroke-width="2"/><text x="${t.x+12}" y="${t.y+24}" font-size="16" font-style="italic" font-family="STIX Two Text">${t.text}</text><text x="${t.x+12}" y="${t.y+43}" font-size="10" fill="#55534a" font-family="JetBrains Mono">${t.meta}</text></g>`;}
+ const vh=o.room==='plain'?(fl+2)*u:H*u;return `<svg viewBox="0 0 ${W*u} ${vh}" width="100%" shape-rendering="crispEdges">${s}</svg>`;
+}
+
+const LI=(k,label)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LINE2[k]}</svg>${label}`;
+const LINE2={...LINE,check:'<path d="M5 12.5l4.5 4.5L19 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',hand:'<path d="M7 11V5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V11m0-3.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 7-6 7s-5-2-6.5-4.5L4 12.5a1.5 1.5 0 0 1 2.5-1.5L7 12"/>'};
+const COLS=['3:30 pm','6:00 pm','9:40 pm'],ROOMS=['staff','home','desk'];
+const PPL=[['Dana','teacher','dana',[['worry','ai'],['pride'],['time','ai','gap']]],
+ ['Priya','teacher','priya',[['worry'],['time'],['time','worry']]],
+ ['Mr Hale','admin','hale',[['trust'],['gap'],['trust','gap']]],
+ ['Sam','student','sam',[['pride'],['ai'],['time','pride']]],
+ ['Ines','teacher','ines',[['worry'],['pride'],['time','trust']]]];
+function cell(p,c,mode){const [n,r,b,bs]=p;
+ return scene({u:3,W:92,H:50,room:ROOMS[c],role:r,body:b,fx:[34,42,10][c],bsize:24,
+  bubbles:bs[c].map((k,i)=>({k,s:k==='gap'?'gap':mode==='lit'?(k==='time'?'lit':'faded'):mode==='now'&&i===0?'popped':'idle',n:mode==='now'?i+1:undefined}))});}
+function key(el,unlocked,on){el.innerHTML=['time','ai','trust','worry','pride','gap'].map(k=>`<span class="chip${unlocked?(k===on?' on':''):' lock'}"><svg width="18" height="18" shape-rendering="crispEdges">${icon(k,0,0,2,unlocked&&k===on?'#fff':unlocked?'#14161a':'#8a8778')}</svg>${k}${unlocked?'':' ·locked'}</span>`).join('');}
+function page(el,state){
+ let h='<div></div>'+COLS.map((c,i)=>`<div class="hd">${c}</div>`).join('');
+ PPL.forEach((p,ri)=>{
+  h+=`<div class="who">${p[0]}<small>${p[1]}</small></div>`;
+  COLS.forEach((_,c)=>{
+   if(state==='play'){
+    if(ri===0)h+=`<div class="pc">${cell(p,c)}</div>`;
+    else if(ri===1&&c<2)h+=`<div class="pc">${cell(p,c)}</div>`;
+    else if(ri===1&&c===2)h+=`<div class="pc now">${cell(p,c,'now')}</div>`;
+    else h+=`<div class="pc blank">not visited</div>`;
+   } else h+=`<div class="pc${c===2?'':''}">${cell(p,c,'lit')}</div>`;
+  });
+  if(state==='play'&&ri===1)h+=`<div></div><div class="rowgut"><b>1</b><i>"Another one after dinner."</i><span class="meta">↳ usage log · 11/20 nights ●●●○</span><span style="flex:1"></span><span class="lc">${LI('ai','Tries AI marking')}</span><span class="lc">${LI('hand','Keeps marking by hand')}</span></div>`;
+ });
+ el.innerHTML=h;
+}
+key(key1,false);page(page1,'play');key(key2,true,'time');page(page2,'end');
+p1.innerHTML=`<b>Works late</b> · time at 9:40 pm · 4 of 5`;p2.innerHTML=`<b>Admin unaware</b> · trust + gap · 1 of 5`;
+acc.innerHTML=LI('check','Keep');rej.innerHTML=LI('x','Drop');acc2.innerHTML=LI('check','Keep');rej2.innerHTML=LI('x','Drop');
+u2a.innerHTML='<div class="cap" style="margin-bottom:6px">Chapter page (hub)</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">'+PPL.map((p,i)=>`<div class="pc${i>1?' blank':''}" style="min-height:0">${i>1?'':scene({u:2,W:30,H:38,room:'plain',role:p[1],body:p[2],fx:7,bsize:14,bubbles:[]})}</div>`).join('')+'</div>';
+u2b.innerHTML='<div class="cap" style="margin-bottom:6px">Priya\'s day (strip)</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'+[0,1,2].map(c=>`<div class="pc${c===2?' now':''}">${cell(PPL[1],c,c===2?'now':'')}</div>`).join('')+'</div>';
+</script></body></html>

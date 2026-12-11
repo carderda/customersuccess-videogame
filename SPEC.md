@@ -1,0 +1,84 @@
+# customersuccess-videogame spec (P2, working name "Sweep")
+
+ID format: `P2-M<milestone>-<NN>`. Never renumber or reuse. Dropped lines stay, marked `DROPPED: <reason>`.
+Tests cite IDs in their names. PRs list `Implements: <IDs>`.
+
+Project: P2 "Sweep" (working name). Public repo on carderda, TypeScript. No edexia code or data anywhere in it.
+
+## Goal
+A low-cognitive-load, game-like customer success sim set in a seeded edtech universe. The player "becomes" a teacher, student or admin by popping icon thought bubbles that change as they move through a few day moments. They sweep a chapter of accounts, then end with an action list, a gaps list and a team insight digest. Realising what a person thinks must come from play and iconography, not reading panels.
+Done = tests, CI, README with architecture, live link, 60-90 second demo.
+
+## Out of scope (first build)
+Real data adapters. Network layer (states, dioceses, IT approval gate). Other domains beyond edtech. Profile write-back. Free-roam world map. Fully polished art.
+
+## M0 Repo and scaffold
+- P2-M0-01 Repo and scaffold
+  - mode: AFK | blocked-by: none | parallel-safe: yes
+  - Public repo, TypeScript, CI running tests, README skeleton, data-contract note stating "no real data".
+  - Acceptance: CI green on an empty-but-wired test; README opens with the architecture sketch placeholder. Test account: N/A (no auth).
+
+## M1 First playable sweep
+- P2-M1-01 Data contract
+  - mode: AFK | blocked-by: P2-M0-01 | parallel-safe: no
+  - One fixed shape for Profile (person, role, facts with source and confidence), Account (school, attributes for each lens), and Events. One source interface; the seed is the first implementation so a real adapter can slot in later. No write path exists.
+  - Acceptance: tests load the seed through the interface; attempting to write a profile fails by design; swapping in a stub second source passes the same tests.
+- P2-M1-02 Seed universe
+  - mode: HITL (Carson checks realism and the planted patterns) | critical: yes (public repo must hold no real data) | blocked-by: P2-M1-01 | parallel-safe: yes
+  - About 6 schools, about 20 people (teacher, student, admin). Every account carries risk, location and institution-type attributes. Facts are authored so that (a) some derivable insights exist, (b) some facts are deliberately missing (gaps), (c) at least one shared trait is planted per lens grouping.
+  - Acceptance: a scan test confirms no real names, emails or edexia strings; a coverage test confirms each lens yields at least 2 chapters and at least one planted pattern per lens.
+- P2-M1-03 Lens and chapters
+  - mode: AFK | blocked-by: P2-M1-02 | parallel-safe: yes
+  - Group accounts by the chosen lens into chapters; compute progress %; guided order within a lens is chapter by chapter.
+  - Acceptance: tests for each lens; visiting a person moves progress; the sweep is complete only when every chapter is complete. Walkthrough as player: pick lens, see chapters and 0%.
+- P2-M1-04 Bubble engine
+  - mode: AFK | blocked-by: P2-M1-02 | parallel-safe: yes
+  - Given a person and the current day moment, returns bubbles (icon kind, thought, evidence refs, confidence). Missing evidence returns a gap bubble. Deterministic.
+  - Acceptance: tests that the same moment gives the same bubbles; every thought cites at least one fact; no thought exists without evidence or a gap marker.
+- P2-M1-05 Day moments
+  - mode: AFK | blocked-by: P2-M1-04 | parallel-safe: no
+  - A few seeded moments per person (e.g. teacher grading at night, admin renewal question). Choices move the person to the next moment and change the bubble set.
+  - Acceptance: tests that different choices produce different bubble sets; a person's full pass is finite and ends.
+- P2-M1-06 Chapter-end noticing
+  - mode: AFK | blocked-by: P2-M1-03, P2-M1-04 | parallel-safe: no
+  - Step 1: open-ended "what did you notice" captured from the player first, with no suggestions shown. Step 2: only then the game proposes shared traits across the chapter's people; player accepts or rejects each; accepted ones are flagged game-suggested.
+  - Acceptance: proposals are not computable or visible before step 1 is submitted; proposals match planted patterns in the seed; rejected proposals do not enter the digest.
+- P2-M1-07 End-of-sweep outputs
+  - mode: AFK | blocked-by: P2-M1-06 | parallel-safe: yes
+  - Produces: action list, gaps found, team insight digest, exportable as markdown. Nothing is written back to any profile.
+  - Acceptance: a scripted full sweep ends with all three outputs non-empty; gaps list equals the gap bubbles the player actually met.
+
+## Prototype (throwaway, no IDs, no tests): Scene screen
+- mode: HITL | blocked-by: P2-M1-04
+- One screen, 3 variants behind a switch: (1) Sims-style icon bubbles floating over a character, (2) sequential inner monologue told through icons with evidence underneath, (3) one wildcard that breaks one of Carson's UI signals on purpose. Reading kept minimal; thought text only on tap. Ed-tech "Boxed form" is the starting vocabulary and may be challenged with a reason. Light only, neutral accent, proposed on the LEFT and any existing version on the RIGHT, pixel-level review. Spec the real Scene, free-roam map and guided-flow screens only after Carson picks.
+- DROPPED: Carson picked from static mock-ups in a pre-build design session (10 Dec 2026); no clickable prototype needed. See CHANGE lines below.
+
+## Open decisions
+1. Action list ranking rule (risk, leverage, or both). → decided, see CHANGE.
+2. Gap bubble look (dashed "?") and whether tapping it logs it automatically. → decided, see CHANGE.
+3. Scene visual direction (decided by the prototype). → decided, see CHANGE.
+4. Free-roam navigation (map or list) and the opt-out from guided mode. → still deferred.
+5. When the network and IT-gate layer returns (suggest M2). → still deferred.
+6. Final project name. → decided, see CHANGE.
+
+## Dropped or shortened (flagged, not silent)
+- Network layer (states, dioceses, IT approval gate) and network-level effects: deferred, you chose tiny and no network type.
+- Student voice via their own sentiment data: students exist as people, but no separate "what students tell the teacher" feed in the first build.
+- Free-roam navigation and Sims-like universe map: deferred pending the prototype.
+- Automated sweep with opt-out: guided chapter order only until the navigation decision.
+- Real-data adapters: interface only.
+- Profile enrichment: removed on purpose (profiles stay static).
+- Policy-level "robust user profiles" ambition: covered only by the data contract and seed.
+
+## Changes
+- CHANGE 2026-12-10: project name is `customersuccess-videogame` (open decision 6).
+- CHANGE 2026-12-10: P2-M1-04 gap bubble = dashed grey "?"; tapping it logs the gap automatically (open decision 2).
+- CHANGE 2026-12-10: P2-M1-07 action list ranked by risk × leverage (open decision 1).
+- CHANGE 2026-12-10: P2-M1-03 lenses group schools (accounts), not individuals; the lens screen is a sorting table where switching the lens re-sorts school crests into chapter columns. People appear only inside a chapter.
+- CHANGE 2026-12-10: Scene = "U1 comic page" (open decision 3): a chapter is one page, rows = people, columns = day moments (time of day); the current person's row is raised with evidence and choices in its gutter; unvisited people are blank panels. Each school's rows open with a pixel-building panel (type = building, location = backdrop).
+- CHANGE 2026-12-10: P2-M1-06 noticing happens on the U1 page: free-text first, then the icon key unlocks and proposals appear with keep/drop.
+- CHANGE 2026-12-10: P2-M1-07 digest screen = three boxes (actions, gaps met, team insights) with a small proof grid beside each insight; export as markdown.
+- CHANGE 2026-12-10: art: 16 × 27 pixel sprites, "Staffroom" palette (teacher cardigan + mug, shorter student in hoodie + backpack, admin suit + centred tie); pixel icons in bubbles, line icons on decision buttons. Design mock-ups in `docs/design/`.
+- CHANGE 2026-12-10: demo = Carson records it; the build supplies a click-path script (`docs/demo-script.md`).
+- CHANGE 2026-12-10: P2-M1-02 rev 1 (Carson): CS never role-plays as a student (too low leverage). Playable people = teachers and admins only (about 17). Each teacher has exactly 1 class on the platform of 15–20 students. Students are anonymous records ("Student 7") whose facts feed teacher and admin bubbles as evidence (e.g. "12 of 18 ask the AI before me"). Every school has an admin. Planted patterns may be about the teacher (scope self) or their class (scope class: over half the class).
+- CHANGE 2026-12-10: P2-M1-03 progress % = teachers and admins visited / teachers and admins in the lens. U1 rows = teachers and admins; the student sprite appears only as the class (crowd) in teacher panels.
