@@ -1,6 +1,6 @@
 // spec: P2-M2-01, P2-M2-02, P2-M2-03, P2-M2-04, P2-M2-05
 // The living town: the hub of the town sweep. A clock you drag or play, every school and staff home, and the pins you leave.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { addPin, canFinish, type Game } from "../engine/game";
 import { progress } from "../engine/sweep";
 import { clockLabel, commuteAt, DAY_END, DAY_START, lateEvidence, nightAt, residentOf, statusAt, type Status } from "../engine/town";
@@ -41,6 +41,17 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
 
   // Play: a whole day in about 70 seconds, looping back to the morning.
   const last = useRef(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  // Keep the tooltip inside the part of the map you can see (on a phone the map scrolls sideways).
+  useLayoutEffect(() => {
+    const el = tipRef.current, box = boxRef.current;
+    if (!el || !box) return;
+    el.style.marginLeft = "0px";
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const shift = r.right > b.right - 4 ? b.right - 4 - r.right : r.left < b.left + 4 ? b.left + 4 - r.left : 0;
+    el.style.marginLeft = `${shift}px`;
+  });
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -100,7 +111,8 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
         </div>
       </div>
 
-      <div className="mapbox" onMouseLeave={() => setTip(null)}>
+      <p className="note scrollhint" aria-hidden="true">← Swipe the map sideways: regional and remote schools are to the right →</p>
+      <div className="mapbox" ref={boxRef} onMouseLeave={() => setTip(null)}>
         <div className="mapin">
         <svg className="map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="Town map: schools and staff homes in metro, regional and remote areas" shapeRendering="crispEdges">
           <defs>
@@ -200,7 +212,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
           // near the top edge the tooltip opens below its thing, so the map's border never cuts it off
           const flip = tip.y < 190;
           return (
-            <div className="mtip" role="tooltip" data-flip={flip ? "below" : "above"} style={{ left: `${(tip.x / MAP_W) * 100}%`, top: `${((flip ? tip.below : tip.y) / MAP_H) * 100}%`, transform: `translate(${tip.x < MAP_W * 0.22 ? "-10%" : tip.x > MAP_W * 0.78 ? "-90%" : "-50%"}, ${flip ? "0" : "-100%"})` }}>
+            <div className="mtip" ref={tipRef} role="tooltip" data-flip={flip ? "below" : "above"} style={{ left: `${(tip.x / MAP_W) * 100}%`, top: `${((flip ? tip.below : tip.y) / MAP_H) * 100}%`, transform: `translate(${tip.x < MAP_W * 0.22 ? "-10%" : tip.x > MAP_W * 0.78 ? "-90%" : "-50%"}, ${flip ? "0" : "-100%"})` }}>
               <b>{w.title}</b>
               {w.lines.map((l, i) => <small key={i}>{l}</small>)}
             </div>

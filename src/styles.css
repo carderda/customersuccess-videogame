@@ -116,6 +116,7 @@ button:disabled{cursor:not-allowed}
 .tbar input[type=range]{flex:1;min-width:180px;accent-color:var(--ink)}
 .mapbox{border:2px solid var(--ink);line-height:0;overflow-x:auto}
 .mapin{position:relative;min-width:0}
+.scrollhint{display:none;margin:0 0 6px}
 .map{width:100%;height:auto}
 .map .sign{font-family:"JetBrains Mono",monospace;font-size:8.5px;font-weight:700}
 .map .tagt,.map .cnt{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:700}
@@ -145,4 +146,4 @@ button:disabled{cursor:not-allowed}
 .tdone .bar{flex:none}
 .unv{margin-top:14px;border-top:2px dashed var(--grey);padding-top:10px}
 .pgroup{margin-bottom:10px}
-@media (max-width:860px){.tfoot{grid-template-columns:1fr}.tkey ul{grid-template-columns:1fr}.mapin{min-width:880px}.tdone .bar{order:0;flex-basis:auto}}
+@media (max-width:860px){.tfoot{grid-template-columns:1fr}.tkey ul{grid-template-columns:1fr}.mapin{min-width:880px}.scrollhint{display:block}.tdone .bar{order:0;flex-basis:auto}}
