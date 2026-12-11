@@ -114,3 +114,4 @@ Design: `docs/design/map.html` (approved by Carson 11 Dec 2026). Only schools an
 - CHANGE 2026-12-11: P2-M1-03 rev 3 (Carson): the lens screen and guided chapter order are replaced by the town map (P2-M2-04): one comic page per school, opened in any order. Lenses survive as map labels (P2-M2-03) and as the groups the closing proposals use (P2-M2-05).
 - CHANGE 2026-12-11: P2-M1-06 rev 1 (Carson): chapter-end notes are replaced by pins plus one closing note before the digest (P2-M2-05); "your words first, then the game's suggestions" is unchanged.
 - CHANGE 2026-12-11: P2-M1-07 rev 1: the digest also lists pins with their time and the schools not visited.
+- CHANGE 2026-12-11: the "Dropped or shortened" lines on free-roam navigation and guided chapter order no longer apply: both are settled by M2 (town map, roam in any order).

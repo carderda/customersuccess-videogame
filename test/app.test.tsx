@@ -77,6 +77,29 @@ describe("town map", () => {
     expect(tagOf("Kestrel Bay")).toBe("HIGH RISK");
   });
 
+  it("[P2-M2-01] the key lists every mark on the map", () => {
+    render(<App />);
+    const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
+    for (const k of ["school", "home", "tag", "glow", "lit", "fire", "smoke", "count", "played", "walker", "ute", "sealed", "dirt", "highway"]) expect(keys, k).toContain(k);
+  });
+
+  it("[P2-M2-03] a school's details show location, type, risk, weeks to renewal and staff played", () => {
+    render(<App />);
+    act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek School of Distance Education:/ })));
+    const tip = screen.getByRole("tooltip").textContent!;
+    for (const w of ["remote", "distance ed", "medium risk", "renews in", "0 of 3 staff played"]) expect(tip, w).toContain(w);
+  });
+
+  it("[P2-M2-03] each label setting tags all six school signs", () => {
+    render(<App />);
+    for (const name of ["Risk", "School type"]) {
+      act(() => fireEvent.click(screen.getByRole("radio", { name })));
+      expect(document.querySelectorAll(".sch .tag"), name).toHaveLength(6);
+    }
+    act(() => fireEvent.click(screen.getByRole("radio", { name: "None" })));
+    expect(document.querySelectorAll(".sch .tag")).toHaveLength(0);
+  });
+
   it("[P2-M2-04] any school opens first; its people play in any order; back on the map they're marked played", () => {
     render(<App />);
     openSchool(/^Red Gum Learning Centre:/);
@@ -92,7 +115,7 @@ describe("town map", () => {
     expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(false);
   });
 
-  it("[P2-M2-05] pin, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
+  it("[P2-M2-05] [P2-M1-07] pin, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
     render(<App />);
     setClock(21 + 40 / 60);
     act(() => fireEvent.change(screen.getByRole("textbox", { name: "Pin what you notice" }), { target: { value: "test-pin lights on at Kestrel Bay" } }));

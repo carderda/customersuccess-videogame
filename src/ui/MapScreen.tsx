@@ -29,6 +29,10 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
 }) {
   const town = useMemo(() => placeTown(src), []);
   const land = useMemo(() => landSvg() + roadsSvg(town), [town]);
+  // drawn once: the clock only moves people, windows and the dusk, never these
+  const hwy = useMemo(() => highwaySvg(), []);
+  const areaLabels = useMemo(() => areaLabelsSvg(), []);
+  const facades = useMemo(() => Object.fromEntries(src.listAccounts().map((a) => [a.id, mapFacadeFor(a)])), []);
   const [playing, setPlaying] = useState(false);
   const [label, setLabel] = useState<Label>("none");
   const [tip, setTip] = useState<Tip>(null);
@@ -102,7 +106,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             <radialGradient id="glow"><stop offset="0" stopColor="#ffe08a" stopOpacity=".95" /><stop offset="1" stopColor="#ffe08a" stopOpacity="0" /></radialGradient>
           </defs>
           <g dangerouslySetInnerHTML={{ __html: land }} />
-          <g dangerouslySetInnerHTML={{ __html: highwaySvg() }} />
+          <g dangerouslySetInnerHTML={{ __html: hwy }} />
           {town.schools.map((s) => {
             const a = account(s.id);
             const lines = wrapName(a.name);
@@ -126,7 +130,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
                 onBlur={() => setTip(null)}
               >
                 <rect className="frame" x={-3} y={-3} width={108} height={76} fill="#fff" stroke="#14161a" strokeWidth={2} />
-                <g style={{ filter: `brightness(${1 - night * 0.6})` }} dangerouslySetInnerHTML={{ __html: mapFacadeFor(a) }} />
+                <g style={{ filter: `brightness(${1 - night * 0.6})` }} dangerouslySetInnerHTML={{ __html: facades[a.id]! }} />
                 {a.attributes.risk === "high" && <g transform="translate(84 -16)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(3) }} /></g>}
                 {a.attributes.risk === "medium" && <g transform="translate(84 -22)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
                 <rect x={-3} y={75} width={108} height={6 + lines.length * 12} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
@@ -173,7 +177,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
               );
             })}
           </g>
-          <g dangerouslySetInnerHTML={{ __html: areaLabelsSvg() }} />
+          <g dangerouslySetInnerHTML={{ __html: areaLabels }} />
           <rect className="night" width={MAP_W} height={MAP_H} fill="#121735" opacity={night} pointerEvents="none" />
           <g pointerEvents="none">
             {town.homes.map((h) => {
@@ -201,18 +205,22 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
       <div className="tfoot">
         <div className="tkey">
           <span className="lbl">[Key]</span>
-          <ul>
-            <li><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><circle cx="14" cy="11" r="11" fill="#ffe08a" opacity=".9"/><rect x="8" y="7" width="12" height="9" fill="#fff3c2" stroke="#14161a"/><text x="26" y="10" font-size="11" fill="#fff">☾</text></svg>`} />Glow and moon: still working after 9 pm</li>
-            <li><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#f3dc8a" stroke="#14161a"/></svg>`} />Lit window: home for the evening</li>
+          <ul data-testid="map-key">
+            <li data-key="school"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="1" width="28" height="13" fill="#dfe6ea" stroke="#14161a" stroke-width="1.5"/><rect x="13" y="5" width="14" height="9" fill="#b5523a"/><rect x="6" y="14" width="28" height="7" fill="#fff" stroke="#14161a" stroke-width="1.2"/><path d="M10 17.5H30" stroke="#14161a" stroke-width="1.4"/></svg>`} />School and its sign: click to step inside</li>
+            <li data-key="home"><Svg inline html={`<svg width="40" height="22"><path d="M10 9L20 2L30 9Z" fill="#8a5a3a" stroke="#14161a" stroke-width="1.2"/><rect x="12" y="9" width="16" height="9" fill="#efe6d2" stroke="#14161a" stroke-width="1.2"/><rect x="14" y="11" width="5" height="4" fill="#f3dc8a" stroke="#14161a" stroke-width=".8"/></svg>`} />A teacher's or admin's home, with their surname</li>
+            <li data-key="tag"><Svg inline html={`<svg width="40" height="22"><rect x="2" y="5" width="36" height="12" fill="#14161a"/><text x="20" y="14" text-anchor="middle" font-family="JetBrains Mono" font-size="7" font-weight="700" fill="#fff">TAG</text></svg>`} />Label tag: the school's risk or type</li>
+            <li data-key="glow"><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><circle cx="14" cy="11" r="11" fill="#ffe08a" opacity=".9"/><rect x="8" y="7" width="12" height="9" fill="#fff3c2" stroke="#14161a"/><text x="26" y="10" font-size="11" fill="#fff">☾</text></svg>`} />Glow and moon: still working after 9 pm</li>
+            <li data-key="lit"><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#f3dc8a" stroke="#14161a"/></svg>`} />Lit window: home for the evening</li>
             <li><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#2a3350" stroke="#14161a"/></svg>`} />Dark window: out, or asleep</li>
-            <li><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 2)">${fireSvg(3)}</g></svg>`} />Fire: high-risk school</li>
-            <li><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 0)">${smokeSvg()}</g></svg>`} />Smoke: medium-risk school</li>
-            <li><Svg inline html={`<svg width="40" height="22"><rect x="6" y="2" width="28" height="15" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="20" y="13" text-anchor="middle" font-family="JetBrains Mono" font-size="9" font-weight="700">1/3</text></svg>`} />Staff you've played at that school</li>
-            <li><Svg inline html={`<svg width="40" height="22"><rect x="14" y="5" width="12" height="12" fill="#14161a"/><path d="M17 11l2 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>`} />You've played them</li>
-            <li><Svg inline html={`<svg width="40" height="22"><g transform="translate(9 4)">${uteSvg("#c2412d")}</g></svg>`} />Walking in the city; driving everywhere else</li>
-            <li><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#6c6d70" stroke-width="9"/><path d="M0 11H40" stroke="#f4f3ee" stroke-dasharray="5 6"/></svg>`} />Sealed road</li>
-            <li><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#c98b4f" stroke-width="7"/><path d="M0 11H40" stroke="#dba46c" stroke-width="2" stroke-dasharray="3 7"/></svg>`} />Dirt track</li>
-            <li><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#46474a" stroke-width="14"/><path d="M0 11H40" stroke="#f2d04a" stroke-width="2" stroke-dasharray="8 6"/></svg>`} />Highway</li>
+            <li data-key="fire"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 2)">${fireSvg(3)}</g></svg>`} />Fire: high-risk school</li>
+            <li data-key="smoke"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 0)">${smokeSvg()}</g></svg>`} />Smoke: medium-risk school</li>
+            <li data-key="count"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="2" width="28" height="15" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="20" y="13" text-anchor="middle" font-family="JetBrains Mono" font-size="9" font-weight="700">1/3</text></svg>`} />Staff you've played at that school</li>
+            <li data-key="played"><Svg inline html={`<svg width="40" height="22"><rect x="14" y="5" width="12" height="12" fill="#14161a"/><path d="M17 11l2 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>`} />You've played them</li>
+            <li data-key="walker"><Svg inline html={`<svg width="40" height="22"><g transform="translate(13 -1)">${sprite("teacher", 0, 0, 0, 0.55, false, false)}</g></svg>`} />Walking: city staff on their way</li>
+            <li data-key="ute"><Svg inline html={`<svg width="40" height="22"><g transform="translate(9 4)">${uteSvg("#c2412d")}</g></svg>`} />Driving: everyone outside the city</li>
+            <li data-key="sealed"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#6c6d70" stroke-width="9"/><path d="M0 11H40" stroke="#f4f3ee" stroke-dasharray="5 6"/></svg>`} />Sealed road</li>
+            <li data-key="dirt"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#c98b4f" stroke-width="7"/><path d="M0 11H40" stroke="#dba46c" stroke-width="2" stroke-dasharray="3 7"/></svg>`} />Dirt track</li>
+            <li data-key="highway"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#46474a" stroke-width="14"/><path d="M0 11H40" stroke="#f2d04a" stroke-width="2" stroke-dasharray="8 6"/></svg>`} />Highway</li>
           </ul>
         </div>
         <div className="tpins">
