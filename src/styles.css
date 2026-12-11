@@ -17,8 +17,6 @@ button:disabled{cursor:not-allowed}
 .btn:disabled,.btn.primary:disabled{background:#fff;border-style:dashed;border-color:var(--grey);color:var(--grey);box-shadow:none}
 .btn.on{background:var(--ink);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);padding:4px 8px;background:#fff;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.chip.on{background:var(--ink);color:#fff}
-.chip.lock{border-style:dashed;border-color:var(--grey);color:var(--grey)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--soft);line-height:1.5}
 /* chapter page */
@@ -33,7 +31,6 @@ button:disabled{cursor:not-allowed}
 .pc .t{position:absolute;top:-9px;left:8px;background:#fff;padding:0 4px;font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;z-index:1}
 .pc.blank{border:2px dashed var(--grey);background:repeating-linear-gradient(45deg,#fff 0 8px,#f6f4ec 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--grey);font-family:"JetBrains Mono",monospace;font-size:11px;min-height:96px}
 .pc.now{box-shadow:5px 5px 0 var(--ink);transform:translate(-2px,-2px)}
-.pc.hit{outline:3px solid var(--ink);outline-offset:3px}
 .bub{cursor:pointer}.bub:focus{outline:none}.bub:focus>rect:nth-of-type(2),.bub:hover>rect:nth-of-type(2){stroke-width:3}
 .school{grid-column:1 / -1;display:grid;grid-template-columns:150px 230px 1fr;gap:10px;align-items:center;margin-top:8px}
 .school .fac{border:2px solid var(--ink);background:#fff}

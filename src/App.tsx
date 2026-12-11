@@ -27,7 +27,7 @@ export function App() {
       {view.kind === "map" && (
         <MapScreen g={game} update={update} t={t} setT={setT} onOpen={(accountId) => setView({ kind: "school", accountId })} onFinish={() => setView({ kind: "closing" })} />
       )}
-      {view.kind === "school" && index >= 0 && <ChapterPage key={view.accountId} g={game} update={update} index={index} onNext={() => setView({ kind: "map" })} />}
+      {view.kind === "school" && index >= 0 && <ChapterPage key={view.accountId} g={game} update={update} index={index} onBack={() => setView({ kind: "map" })} />}
       {view.kind === "closing" && <ClosingScreen g={game} update={update} onBack={() => setView({ kind: "map" })} onDigest={() => setView({ kind: "digest" })} />}
       {view.kind === "digest" && <DigestScreen g={game} onRestart={() => { setGame(newTownGame(src)); setView({ kind: "map" }); }} />}
     </div>

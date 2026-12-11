@@ -1,7 +1,7 @@
 import type { Account, Confidence, Event, Fact, Person, SchoolClass } from "../domain/types";
 
 /**
- * The invented world: 6 schools, 11 teachers, 6 admins, and one class of 15–20 anonymous students per teacher.
+ * The invented world: 6 schools, 12 teachers, 6 admins, and one class of 15–20 anonymous students per teacher.
  * No real people, schools or company data (see docs/DATA.md).
  *
  * Only teachers and admins are playable. Students are evidence: their facts show up in teacher and admin bubbles.
