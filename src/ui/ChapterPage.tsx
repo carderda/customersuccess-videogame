@@ -55,7 +55,7 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
       if (hl && "kind" in hl) s = b.kind === hl.kind ? "lit" : "faded";
       return { k: b.kind as IconKind, s, id: isNow ? b.id : undefined };
     });
-    const html = scene({ u: 3, W: 92, H: 50, room: m.place, role: p.role as "teacher" | "admin", body: bodyOf(id), fx: FX[m.place], bsize: 24, bubbles: bs, crowd: m.place === "class" ? crowdOf(id) : undefined, mood: moodOf(raw), props: PROPS[mid] });
+    const html = scene({ u: 3, W: 92, H: 50, room: m.place, role: p.role as "teacher" | "admin", body: bodyOf(id), fx: FX[m.place], bsize: 24, bubbles: bs, crowd: m.place === "class" ? crowdOf(id) : undefined, mood: moodOf(raw.filter((b) => g.popped.includes(`${id}|${b.id}`))), props: PROPS[mid] });
     return (
       <div key={slot} className={`pc${isNow ? " now" : ""}${lit ? " hit" : ""}`} onClick={isNow ? onTap : undefined} onKeyDown={isNow ? onTap : undefined}>
         <span className="t">{m.time} · {m.place === "class" ? "classroom" : m.place === "desk" ? "desk" : m.place}</span>
@@ -86,7 +86,7 @@ export function ChapterPage({ g, update, index, onNext }: { g: Game; update: (fn
               <span className="q"><Svg inline html={lineIcon("arrow", 18)} /></span>
             )}
             {m.choices.map((c) => (
-              <button key={c.id} className="ib" title={c.label} aria-label={c.label} disabled={poppedNow === 0} onClick={() => update((cur) => chooseOption(cur, c.id))}>
+              <button key={c.id} className="ib" title={c.label} aria-label={`${c.short}: ${c.label}`} disabled={poppedNow === 0} onClick={() => update((cur) => chooseOption(cur, c.id))}>
                 <Svg inline html={choiceIcon(c.icon)} /><span>{c.short}</span>
               </button>
             ))}

@@ -147,7 +147,8 @@ function room(kind: RoomKind, u: number, W: number, H: number): string {
 }
 
 export interface SceneBubble { k: IconKind; s: BubbleState; id?: string }
-export type Mood = "worried" | "tired" | "proud";
+import type { Mood } from "../engine/bubbles";
+export type { Mood };
 /** Situation props that tell the story without words. */
 export type Prop = "marking" | "lateClock" | "phone";
 

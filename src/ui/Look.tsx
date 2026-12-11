@@ -20,8 +20,8 @@ function pictureMarkup(b: Bubble, personId: string): string {
   const p = b.picture!;
   const role = person(personId).role;
   switch (p.kind) {
-    case "count": return heads(p.of, p.n, b.kind === "ai" ? "ai" : null, p.of > 12 ? 10 : 6);
-    case "nights": return nightsCal(p.of, p.n);
+    case "count": return `<span class="pp"><span class="spk">${iconSvg(b.kind as IconKind, 2)}</span>${heads(p.of, p.n, b.kind === "ai" ? "ai" : null, p.of > 12 ? 10 : 6)}</span>`;
+    case "nights": return `<span class="pp"><span class="spk">${iconSvg("time", 2)}</span>${nightsCal(p.of, p.n)}</span>`;
     case "parents": return `<span class="pp">${faceSvg("admin", 6)}${faceSvg("admin", 3)}<span class="spk">${iconSvg("ai", 2)}</span></span>`;
     case "unknown": return `<span class="pp">${iconSvg("gap", 3, "#8a8778")}${iconSvg(p.about as IconKind, 2, "#8a8778")}</span>`;
     default: return `<span class="pp">${faceSvg(role === "student" ? "teacher" : role, bodyOf(personId))}<span class="spk">${iconSvg(b.kind as IconKind, 2)}</span></span>`;
@@ -75,14 +75,14 @@ export function RenewalTrack({ a, signals }: { a: Account; signals: { worries: n
         {w === undefined ? (
           <div className="wk">renewal date not on file</div>
         ) : (
-          <div className="sq2" aria-label={`${w} weeks to renewal`}>
+          <div className="sq2" role="img" aria-label={`${w} weeks to renewal`}>
             {Array.from({ length: w }, (_, i) => <span key={i} className={i === w - 1 ? "end" : ""} />)}
             <em>{w} wks to renewal</em>
           </div>
         )}
         <div className="sig">
-          <span title="worries found"><Svg inline html={iconSvg("worry", 2)} />×{signals.worries}</span>
-          <span title="gaps met"><Svg inline html={iconSvg("gap", 2, "#8a8778")} />×{signals.gaps}</span>
+          <span title="worries found"><Svg inline html={iconSvg("worry", 2)} />×{signals.worries}<span className="sr"> worries found</span></span>
+          <span title="gaps met"><Svg inline html={iconSvg("gap", 2, "#8a8778")} />×{signals.gaps}<span className="sr"> gaps met</span></span>
         </div>
       </div>
     </div>

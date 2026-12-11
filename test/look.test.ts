@@ -4,6 +4,7 @@ import { bubbles, moodOf, type Bubble } from "../src/engine/bubbles";
 import { choose, currentMoment, dayMap, startDay } from "../src/engine/day";
 import { chooseOption, enterPerson, newGame, schoolSignals, tapBubble } from "../src/engine/game";
 import { MOMENTS } from "../src/engine/moments";
+import { scene } from "../src/ui/art";
 
 const src = seedSource();
 const playable = src.listPeople().filter((p) => p.role !== "student");
@@ -55,6 +56,21 @@ describe("pictures instead of sentences", () => {
   });
 });
 
+describe("faces, props and single facts", () => {
+  const base = { u: 3, W: 92, H: 50, role: "teacher" as const, body: 0, fx: 10, bsize: 24, bubbles: [] };
+  it("[P2-M1-04] the scene draws the mood on the face and the situation props", () => {
+    const plain = scene({ ...base, room: "desk" });
+    for (const mood of ["tired", "worried", "proud"] as const) expect(scene({ ...base, room: "desk", mood })).not.toBe(plain);
+    for (const p of ["marking", "lateClock", "phone"] as const) expect(scene({ ...base, room: "desk", props: [p] }).length).toBeGreaterThan(plain.length);
+    expect(scene({ ...base, room: "desk", mood: "tired", fade: true })).toBe(scene({ ...base, room: "desk", fade: true }));
+  });
+  it("[P2-M1-04] a single fact about the person shows as their own icon", () => {
+    const proud = all.find((b) => b.ruleId === "pride")!;
+    expect(proud.picture).toEqual({ kind: "self" });
+    expect(all.filter((b) => b.picture!.kind === "self").every((b) => b.evidence.length >= 1 && b.kind !== "gap")).toBe(true);
+  });
+});
+
 describe("map of the day", () => {
   const state = (map: ReturnType<typeof dayMap>, id: string) => map.nodes.find((n) => n.id === id)!.state;
   it("[P2-M1-03] an unvisited person's map has every moment unseen and no path", () => {
@@ -83,7 +99,7 @@ describe("map of the day", () => {
 });
 
 describe("renewal track signals", () => {
-  it("[P2-M1-03] worries (each record once) and gaps the player found are counted against their school only", () => {
+  it("[P2-M1-03] worries (one per person and worry, however many students it cites) and gaps the player found are counted against their school only", () => {
     let g = newGame(src, "risk");
     const ids = g.sweep.chapters[0]!.personIds.filter((id) => src.getProfile(id)!.person.accountId === "kestrel-bay");
     expect(schoolSignals(src, g, "kestrel-bay")).toEqual({ worries: 0, gaps: 0 });
@@ -95,7 +111,7 @@ describe("renewal track signals", () => {
         const m = currentMoment(g.active)!;
         for (const b of bubbles(src, id, m.id)) {
           g = tapBubble(tapBubble(g, src, b), src, b); // a second tap must not count twice
-          if (b.kind === "worry") b.evidence.forEach((f) => worries.add(f.id));
+          if (b.kind === "worry") worries.add(`${id}:${b.ruleId}`);
           if (b.gap) gaps.add(b.gap.id);
         }
         g = chooseOption(g, m.choices[0]!.id);
@@ -104,5 +120,19 @@ describe("renewal track signals", () => {
     expect(worries.size + gaps.size).toBeGreaterThan(0);
     expect(schoolSignals(src, g, "kestrel-bay")).toEqual({ worries: worries.size, gaps: gaps.size });
     expect(schoolSignals(src, g, "harlow-grove")).toEqual({ worries: 0, gaps: 0 });
+  });
+  it("[P2-M1-03] a class-wide worry (n of N students) counts as one worry, not n", () => {
+    const ines = src.listPeople().find((p) => p.id === "ines")!;
+    let g = newGame(src, "location");
+    const ch = g.sweep.chapters.findIndex((c) => c.personIds.includes("ines"));
+    for (let i = 0; i < ch; i++) for (const id of g.sweep.chapters[i]!.personIds) g = { ...g, sweep: { ...g.sweep, visited: new Set([...g.sweep.visited, id]) } };
+    g = { ...g, noticings: Object.fromEntries(g.sweep.chapters.slice(0, ch).map((c) => [c.id, { chapterId: c.id, note: "x", decisions: {} } as never])) };
+    g = enterPerson(g, "ines");
+    g = chooseOption(g, "look");
+    const net = bubbles(src, "ines", "t-600-class").find((b) => b.ruleId === "class-net")!;
+    expect(net.kind).toBe("worry");
+    expect(net.evidence.length).toBeGreaterThan(1);
+    g = tapBubble(g, src, net);
+    expect(schoolSignals(src, g, ines.accountId).worries).toBe(1);
   });
 });

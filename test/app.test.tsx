@@ -60,7 +60,8 @@ describe("show, don't say", () => {
     expect(document.querySelectorAll(".pic")).toHaveLength(0);
     const choice = document.querySelector<HTMLButtonElement>(".gut .choices button")!;
     expect(choice.disabled).toBe(true);
-    expect(choice.getAttribute("aria-label")!.length).toBeGreaterThan(choice.textContent!.length - 1);
+    expect(choice.getAttribute("aria-label")).toMatch(new RegExp(`^${choice.textContent}: .{8,}`, "i"));
+    expect(choice.getAttribute("title")!.length).toBeGreaterThan(choice.textContent!.length);
     act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
     const card = document.querySelector<HTMLButtonElement>(".pic")!;
     expect(card).not.toBeNull();
