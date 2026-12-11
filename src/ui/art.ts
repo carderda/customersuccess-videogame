@@ -8,7 +8,7 @@ import type { InstitutionType, Location } from "../domain/types";
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------------- cast ----------------
-type Role = "teacher" | "student" | "admin";
+export type Role = "teacher" | "student" | "admin";
 const head = ["....HHHHHHHH....", "...HHHHHHHHHH...", "...HHSSSSSSHH...", "...HSSSSSSSSH...", "...SSSSSSSSSS...", "...SSESSSSESS...", "...SSSSSSSSSS...", "...SSSSMMSSSS...", "....SSSSSSSS....", "......SSSS......"];
 const legs = ["...PPPPPPPPPP...", "...PPPPPPPPPP...", "...PPPP..PPPP...", "...PPPP..PPPP...", "...PPPP..PPPP...", "...PPPP..PPPP...", "...PPPP..PPPP...", "...PPPP..PPPP...", "...BBBB..BBBB..."];
 const SPR: Record<Role, string[]> = {
@@ -147,8 +147,26 @@ function room(kind: RoomKind, u: number, W: number, H: number): string {
 }
 
 export interface SceneBubble { k: IconKind; s: BubbleState; id?: string }
+export type Mood = "worried" | "tired" | "proud";
+/** Situation props that tell the story without words. */
+export type Prop = "marking" | "lateClock" | "phone";
+
+/** Feelings drawn on the face (sprite head starts at fy; eyes on row 5 at columns 5 and 10). */
+function moodMarks(mood: Mood, fx: number, fy: number, u: number): string {
+  const R = (x: number, y: number, w: number, h: number, c: string) => `<rect x="${(fx + x) * u}" y="${(fy + y) * u}" width="${w * u}" height="${h * u}" fill="${c}"/>`;
+  if (mood === "tired") return R(4, 4, 3, 1, "#6e4630") + R(9, 4, 3, 1, "#6e4630") + R(4, 6, 3, 1, "#8f6a52") + R(9, 6, 3, 1, "#8f6a52") + R(13, 1, 1, 2, "#7fb4d8") + R(13, 3, 1, 1, "#5a94c0");
+  if (mood === "worried") return R(4, 3, 2, 1, "#2e211a") + R(10, 3, 2, 1, "#2e211a") + R(14, 2, 1, 2, "#7fb4d8") + R(14, 4, 1, 1, "#5a94c0");
+  return R(6, 6, 1, 1, "#8f5a3c") + R(9, 6, 1, 1, "#8f5a3c") + R(-3, -2, 1, 3, "#e8b03a") + R(-4, -1, 3, 1, "#e8b03a");
+}
+function propMarks(p: Prop, o: { u: number; W: number; H: number; fx: number; fy: number }): string {
+  const { u, W, H, fx, fy } = o;
+  const R = (x: number, y: number, w: number, h: number, c: string) => `<rect x="${x * u}" y="${y * u}" width="${w * u}" height="${h * u}" fill="${c}"/>`;
+  if (p === "marking") { let s = ""; for (let i = 0; i < 9; i++) s += R(W - 37, H - 20 - (i + 1) * 2, 9, 2, i % 2 ? "#fbf8f0" : "#e9e3d4"); return s; }
+  if (p === "lateClock") return `<g transform="translate(${(W - 50) * u},${6 * u})"><circle r="${5 * u}" cx="${5 * u}" cy="${5 * u}" fill="#fbf8f0" stroke="#14161a" stroke-width="2"/><path d="M${5 * u} ${5 * u}V${2 * u}M${5 * u} ${5 * u}L${3 * u} ${4 * u}" stroke="#14161a" stroke-width="2"/></g>`;
+  return R(fx + 13, fy + 14, 3, 5, "#14161a") + R(fx + 14, fy + 15, 1, 3, "#9fd0e8");
+}
 /** One comic panel: room, the person, their bubbles in an arc over the head (kept inside the panel), optional class crowd. */
-export function scene(o: { u: number; W: number; H: number; room: RoomKind; role: "teacher" | "admin"; body: number; fx: number; bsize: number; bubbles: SceneBubble[]; crowd?: number[]; fade?: boolean }): string {
+export function scene(o: { u: number; W: number; H: number; room: RoomKind; role: "teacher" | "admin"; body: number; fx: number; bsize: number; bubbles: SceneBubble[]; crowd?: number[]; fade?: boolean; mood?: Mood | null; props?: readonly Prop[] }): string {
   const { u, W, H } = o, fl = H - 8;
   let s = room(o.room, u, W, H);
   if (o.crowd) {
@@ -157,6 +175,8 @@ export function scene(o: { u: number; W: number; H: number; room: RoomKind; role
   }
   const fy = fl - 27;
   s += sprite(o.role, o.body, o.fx * u, fy * u, u, o.fade);
+  if (o.mood && !o.fade) s += moodMarks(o.mood, o.fx, fy, u);
+  for (const p of o.props ?? []) s += propMarks(p, { u, W, H, fx: o.fx, fy });
   const n = o.bubbles.length, sz = o.bsize, gap = sz * 0.55, span = (n - 1) * (sz + gap);
   const minC = sz / 2 + 6 + span / 2, maxC = W * u - sz / 2 - 8 - span / 2;
   const hx = Math.min(Math.max((o.fx + 8) * u, minC), maxC), top = fy * u;
@@ -228,3 +248,28 @@ export function crest(s: { id: string; name: string; type: InstitutionType; loc:
   const clip = `crest-${s.id}`;
   return `<svg viewBox="0 0 240 190" width="100%" role="img" aria-label="${esc(s.name)}"><path d="${shape}" fill="#f6f1e3" stroke="#1d1816" stroke-width="4"/><clipPath id="${clip}"><path d="${shape}"/></clipPath><rect x="0" y="92" width="240" height="22" fill="${band}" clip-path="url(#${clip})"/><text x="120" y="78" text-anchor="middle" font-family="STIX Two Text" font-size="44" font-weight="600" fill="#1d1816">${esc(ini)}</text><path d="M24 160h192l-12 12 12 12H24l12-12z" fill="#c9a24a" stroke="#1d1816" stroke-width="3"/><text x="120" y="177" text-anchor="middle" font-family="JetBrains Mono" font-size="${short.length > 20 ? 8.5 : 10}" font-weight="700" letter-spacing="1">${esc(short.toUpperCase())}</text></svg>`;
 }
+
+// ---------------- pictures (Isotype-style counts; spec CHANGE 2026-12-11) ----------------
+/** n of N small figures, the first n filled, with a mark over each lit one. */
+export function heads(of: number, n: number, mark: IconKind | null, cols = 10): string {
+  const sz = 12, g = 4, rows = Math.ceil(of / cols), rowH = sz + 14;
+  let s = "";
+  for (let i = 0; i < of; i++) {
+    const x = (i % cols) * (sz + g), y = Math.floor(i / cols) * rowH + 8, on = i < n;
+    s += `<circle cx="${x + 6}" cy="${y + 4}" r="4" fill="${on ? "#14161a" : "#fff"}" stroke="#14161a" stroke-width="1.5"/><rect x="${x + 1}" y="${y + 9}" width="10" height="8" fill="${on ? "#14161a" : "#fff"}" stroke="#14161a" stroke-width="1.5"/>`;
+    if (on && mark) s += `<rect x="${x + 4}" y="${y - 7}" width="4" height="4" fill="#e8590c"/>`;
+  }
+  return `<svg viewBox="0 0 ${cols * (sz + g)} ${rows * rowH + 8}" width="${cols * (sz + g)}" class="heads" aria-hidden="true">${s}</svg>`;
+}
+/** A calendar of nights, n of N shaded with a moon. */
+export function nightsCal(of: number, n: number): string {
+  let s = "";
+  for (let i = 0; i < of; i++) {
+    const x = (i % 10) * 15, y = Math.floor(i / 10) * 15, on = i < n;
+    s += `<rect x="${x + 1}" y="${y + 1}" width="12" height="12" fill="${on ? "#26304a" : "#fff"}" stroke="#14161a" stroke-width="1.5"/>`;
+    if (on) s += `<circle cx="${x + 8}" cy="${y + 6}" r="3" fill="#efe3a8"/><circle cx="${x + 9.5}" cy="${y + 5}" r="2.4" fill="#26304a"/>`;
+  }
+  return `<svg viewBox="0 0 150 ${Math.ceil(of / 10) * 15 + 2}" width="150" aria-hidden="true">${s}</svg>`;
+}
+/** Head and shoulders of a person, for small cards. */
+export const faceSvg = (role: Role, body: number, u = 2) => `<svg width="${16 * u}" height="${12 * u}" shape-rendering="crispEdges" aria-hidden="true">${sprite(role, body, 0, 0, u)}</svg>`;
