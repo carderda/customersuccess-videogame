@@ -77,10 +77,29 @@ describe("town map", () => {
     expect(tagOf("Kestrel Bay")).toBe("HIGH RISK");
   });
 
+  it("[P2-M2-02] a top-row home's details open below it, and follow the clock while open", () => {
+    render(<App />);
+    setClock(21 + 40 / 60);
+    act(() => fireEvent.focus(document.querySelector('.home[data-person="ines"]')!));
+    expect(screen.getByRole("tooltip").getAttribute("data-flip")).toBe("below");
+    expect(screen.getByRole("tooltip").textContent).toContain("still working at home");
+    setClock(10);
+    expect(screen.getByRole("tooltip").textContent).toContain("10:00 am");
+    expect(screen.getByRole("tooltip").textContent).not.toContain("still working at home");
+  });
+
+  it("[P2-M2-02] walkers and utes are drawn under the schools, so nobody covers a school's sign", () => {
+    render(<App />);
+    setClock(7.95);
+    const layer = document.querySelector(".commuters")!;
+    expect(layer.querySelectorAll(".walker, .ute").length).toBeGreaterThan(0);
+    for (const sch of document.querySelectorAll(".sch")) expect(layer.compareDocumentPosition(sch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("[P2-M2-01] the key lists every mark on the map", () => {
     render(<App />);
     const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
-    for (const k of ["school", "home", "tag", "glow", "lit", "fire", "smoke", "count", "played", "walker", "ute", "sealed", "dirt", "highway"]) expect(keys, k).toContain(k);
+    for (const k of ["scenery", "school", "home", "tag", "glow", "lit", "fire", "smoke", "count", "played", "walker", "ute", "sealed", "dirt", "highway"]) expect(keys, k).toContain(k);
   });
 
   it("[P2-M2-03] a school's details show location, type, risk, weeks to renewal and staff played", () => {

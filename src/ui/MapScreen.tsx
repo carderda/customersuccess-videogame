@@ -15,8 +15,9 @@ const STATUS_WORD: Record<Status, string> = { school: "at school", commute: "on 
 const RISK_WORD = { high: "high risk", medium: "medium risk", low: "low risk" } as const;
 const UTES = ["#c2412d", "#2f5d8a", "#e0b43a", "#4f7a3a"];
 
-/** A tooltip anchored to a point on the map, in map units. */
-type Tip = { x: number; y: number; title: string; lines: string[] } | null;
+/** A tooltip for one home or school: its words are worked out at render time, so they follow the clock.
+ *  `y` is the point just above the thing; `below` the point just under it, used near the top edge. */
+type Tip = { kind: "home" | "school"; id: string; x: number; y: number; below: number } | null;
 
 export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
   g: Game;
@@ -107,13 +108,27 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
           </defs>
           <g dangerouslySetInnerHTML={{ __html: land }} />
           <g dangerouslySetInnerHTML={{ __html: hwy }} />
+          {/* walkers and utes go under the schools: at the gate they disappear behind the sign, as if going in */}
+          <g className="commuters" pointerEvents="none">
+            {town.homes.map((h, i) => {
+              const r = residentOf(src, h.personId), k = commuteAt(r, t);
+              if (k === null) return null;
+              const [x, y] = along(h.route, k);
+              const metro = town.schools.find((s) => s.id === h.accountId)!.loc === "metro";
+              return metro ? (
+                <g key={h.personId} className="walker" data-person={h.personId} transform={`translate(${x - 7} ${y - 24})`} dangerouslySetInnerHTML={{ __html: sprite(r.role, bodyOf(h.personId), 0, 0, 0.9, false, false) }} />
+              ) : (
+                <g key={h.personId} className="ute" data-person={h.personId} transform={`translate(${x - 11} ${y - 10})`} dangerouslySetInnerHTML={{ __html: uteSvg(UTES[i % UTES.length]!) }} />
+              );
+            })}
+          </g>
           {town.schools.map((s) => {
             const a = account(s.id);
             const lines = wrapName(a.name);
             const tag = label === "risk" ? RISK_WORD[a.attributes.risk].toUpperCase() : label === "type" ? TYPE_WORD[a.attributes.institutionType].toUpperCase() : null;
             const staff = staffCount(s.id), done = staff.filter((h) => played(h.personId)).length;
             const w = schoolWords(s.id);
-            const show = () => setTip({ x: s.x, y: s.y - 50, ...w });
+            const show = () => setTip({ kind: "school", id: s.id, x: s.x, y: s.y - 50, below: s.y + 86 });
             return (
               <g
                 key={s.id}
@@ -151,7 +166,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
           {town.homes.map((h) => {
             const p = person(h.personId);
             const w = homeWords(h.personId);
-            const show = () => setTip({ x: h.x, y: h.y - 20, ...w });
+            const show = () => setTip({ kind: "home", id: h.personId, x: h.x, y: h.y - 20, below: h.y + 32 });
             const roof = town.schools.find((s) => s.id === h.accountId)!.loc === "remote" ? "#9a6a3a" : "#8a5a3a";
             return (
               <g key={h.personId} className="home" data-person={h.personId} transform={`translate(${h.x - 16} ${h.y - 15})`} tabIndex={0} role="img" aria-label={`${w.title}: ${w.lines.join(", ")}`} onMouseMove={show} onFocus={show} onBlur={() => setTip(null)}>
@@ -164,19 +179,6 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
               </g>
             );
           })}
-          <g pointerEvents="none">
-            {town.homes.map((h, i) => {
-              const r = residentOf(src, h.personId), k = commuteAt(r, t);
-              if (k === null) return null;
-              const [x, y] = along(h.route, k);
-              const metro = town.schools.find((s) => s.id === h.accountId)!.loc === "metro";
-              return metro ? (
-                <g key={h.personId} className="walker" data-person={h.personId} transform={`translate(${x - 7} ${y - 24})`} dangerouslySetInnerHTML={{ __html: sprite(r.role, bodyOf(h.personId), 0, 0, 0.9, false, false) }} />
-              ) : (
-                <g key={h.personId} className="ute" data-person={h.personId} transform={`translate(${x - 11} ${y - 10})`} dangerouslySetInnerHTML={{ __html: uteSvg(UTES[i % UTES.length]!) }} />
-              );
-            })}
-          </g>
           <g dangerouslySetInnerHTML={{ __html: areaLabels }} />
           <rect className="night" width={MAP_W} height={MAP_H} fill="#121735" opacity={night} pointerEvents="none" />
           <g pointerEvents="none">
@@ -193,12 +195,17 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             })}
           </g>
         </svg>
-        {tip && (
-          <div className="mtip" role="tooltip" style={{ left: `${(tip.x / MAP_W) * 100}%`, top: `${(tip.y / MAP_H) * 100}%`, transform: `translate(${tip.x < MAP_W * 0.22 ? "-10%" : tip.x > MAP_W * 0.78 ? "-90%" : "-50%"}, -100%)` }}>
-            <b>{tip.title}</b>
-            {tip.lines.map((l, i) => <small key={i}>{l}</small>)}
-          </div>
-        )}
+        {tip && (() => {
+          const w = tip.kind === "home" ? homeWords(tip.id) : schoolWords(tip.id);
+          // near the top edge the tooltip opens below its thing, so the map's border never cuts it off
+          const flip = tip.y < 190;
+          return (
+            <div className="mtip" role="tooltip" data-flip={flip ? "below" : "above"} style={{ left: `${(tip.x / MAP_W) * 100}%`, top: `${((flip ? tip.below : tip.y) / MAP_H) * 100}%`, transform: `translate(${tip.x < MAP_W * 0.22 ? "-10%" : tip.x > MAP_W * 0.78 ? "-90%" : "-50%"}, ${flip ? "0" : "-100%"})` }}>
+              <b>{w.title}</b>
+              {w.lines.map((l, i) => <small key={i}>{l}</small>)}
+            </div>
+          );
+        })()}
         </div>
       </div>
 
@@ -220,6 +227,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             <li data-key="ute"><Svg inline html={`<svg width="40" height="22"><g transform="translate(9 4)">${uteSvg("#c2412d")}</g></svg>`} />Driving: everyone outside the city</li>
             <li data-key="sealed"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#6c6d70" stroke-width="9"/><path d="M0 11H40" stroke="#f4f3ee" stroke-dasharray="5 6"/></svg>`} />Sealed road</li>
             <li data-key="dirt"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#c98b4f" stroke-width="7"/><path d="M0 11H40" stroke="#dba46c" stroke-width="2" stroke-dasharray="3 7"/></svg>`} />Dirt track</li>
+            <li data-key="scenery"><Svg inline html={`<svg width="40" height="22"><rect width="13" height="22" fill="#4f6d8a"/><rect x="13" width="14" height="22" fill="#9aa88a"/><rect x="27" width="13" height="22" fill="#8a6248"/><circle cx="20" cy="11" r="4" fill="#5d7a4f"/></svg>`} />Scenery only: sea, paddocks, scrub, red dirt, wheel tracks</li>
             <li data-key="highway"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#46474a" stroke-width="14"/><path d="M0 11H40" stroke="#f2d04a" stroke-width="2" stroke-dasharray="8 6"/></svg>`} />Highway</li>
           </ul>
         </div>

@@ -115,3 +115,4 @@ Design: `docs/design/map.html` (approved by Carson 11 Dec 2026). Only schools an
 - CHANGE 2026-12-11: P2-M1-06 rev 1 (Carson): chapter-end notes are replaced by pins plus one closing note before the digest (P2-M2-05); "your words first, then the game's suggestions" is unchanged.
 - CHANGE 2026-12-11: P2-M1-07 rev 1: the digest also lists pins with their time and the schools not visited.
 - CHANGE 2026-12-11: the "Dropped or shortened" lines on free-roam navigation and guided chapter order no longer apply: both are settled by M2 (town map, roam in any order).
+- CHANGE 2026-12-11: devices: every UI acceptance line is checked at 1280x800 (laptop) and 390x844 (phone).

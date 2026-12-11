@@ -27,7 +27,7 @@ export function landSvg(): string {
   for (const [x, y] of [[620, 110], [740, 130], [560, 520], [810, 600], [520, 360], [790, 230]]) o += `<circle cx="${x}" cy="${y}" r="9" fill="#8fae6a"/><circle cx="${x! + 6}" cy="${y! - 4}" r="7" fill="#9dbb76"/>`;
   // scrub and a dry creek
   for (let k = 0; k < 46; k++) o += `<circle cx="${860 + ((k * 97) % 310)}" cy="${20 + ((k * 173) % 720)}" r="${3 + (k % 3)}" fill="#a98d52"/>`;
-  o += `<path d="M880 0C930 120 900 200 960 300S1060 420 1040 560 1100 700 1120 760" stroke="#d9a873" stroke-width="7" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>`;
+  o += `<path d="M985 420C1060 470 1040 560 1060 620S1100 700 1120 760" stroke="#d9a873" stroke-width="7" fill="none" stroke-dasharray="2 6" stroke-linecap="round"/>`;
   return o;
 }
 
