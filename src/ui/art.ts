@@ -45,13 +45,13 @@ export function bodyOf(id: string): number {
   return h % BODY_SET.length;
 }
 
-export function sprite(role: Role, body: number, x0: number, y0: number, u: number, fade = false): string {
+export function sprite(role: Role, body: number, x0: number, y0: number, u: number, fade = false, mug = true): string {
   const P: Record<string, string> = { ...BASE, ...BODY_SET[body], ...CLOTHES[role] };
   const g = [...SPR[role]];
   while (g.length < 27) g.unshift("");
   let s = `<g${fade ? ' opacity=".35"' : ""}>`;
   g.forEach((row, y) => row.split("").forEach((c, x) => { if (P[c]) s += `<rect x="${x0 + x * u}" y="${y0 + y * u}" width="${u}" height="${u}" fill="${P[c]}"/>`; }));
-  if (role === "teacher") for (const [x, y, c] of MUG) s += `<rect x="${x0 + x * u}" y="${y0 + y * u}" width="${u}" height="${u}" fill="${P[c]}"/>`;
+  if (role === "teacher" && mug) for (const [x, y, c] of MUG) s += `<rect x="${x0 + x * u}" y="${y0 + y * u}" width="${u}" height="${u}" fill="${P[c]}"/>`;
   return s + "</g>";
 }
 
@@ -175,7 +175,7 @@ export function scene(o: { u: number; W: number; H: number; room: RoomKind; role
     o.crowd.forEach((b, i) => { s += sprite("student", b, (6 + i * 11) * u, fl * u - 27 * cu, cu, false); });
   }
   const fy = fl - 27;
-  s += sprite(o.role, o.body, o.fx * u, fy * u, u, o.fade);
+  s += sprite(o.role, o.body, o.fx * u, fy * u, u, o.fade, o.room === "class" || o.room === "staff"); // the mug stays at school
   if (o.mood && !o.fade) s += moodMarks(o.mood, o.fx, fy, u);
   for (const p of o.props ?? []) s += propMarks(p, { u, W, H, fx: o.fx, fy });
   const n = o.bubbles.length, sz = o.bsize, gap = sz * 0.55, span = (n - 1) * (sz + gap);

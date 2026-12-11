@@ -64,6 +64,12 @@ describe("faces, props and single facts", () => {
     for (const p of ["marking", "lateClock", "phone"] as const) expect(scene({ ...base, room: "desk", props: [p] }).length).toBeGreaterThan(plain.length);
     expect(scene({ ...base, room: "desk", mood: "tired", fade: true })).toBe(scene({ ...base, room: "desk", fade: true }));
   });
+  it("[P2-M1-04] a teacher carries their coffee only at school (classroom, staffroom), not at home", () => {
+    const STEAM = "#e8e2d4"; // the mug's steam; no home or staffroom background uses this colour
+    expect(scene({ ...base, room: "staff" })).toContain(STEAM);
+    expect(scene({ ...base, room: "home" })).not.toContain(STEAM);
+    expect(scene({ ...base, room: "desk" })).not.toContain(STEAM);
+  });
   it("[P2-M1-04] a single fact about the person shows as their own icon", () => {
     const proud = all.find((b) => b.ruleId === "pride")!;
     expect(proud.picture).toEqual({ kind: "self" });
