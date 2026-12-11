@@ -48,6 +48,29 @@ Real data adapters. Network layer (states, dioceses, IT approval gate). Other do
   - Produces: action list, gaps found, team insight digest, exportable as markdown. Nothing is written back to any profile.
   - Acceptance: a scripted full sweep ends with all three outputs non-empty; gaps list equals the gap bubbles the player actually met.
 
+## M2 Living town map
+Design: `docs/design/map.html` (approved by Carson 11 Dec 2026). Only schools and teacher/admin homes are drawn. Information only: no points, quizzes or guesses.
+- P2-M2-01 Town map
+  - mode: AFK | blocked-by: P2-M1-02 | parallel-safe: no
+  - One map with three areas you can see: metro (a coastal city in blocks), regional (green paddocks), remote (red dirt and scrub). One highway runs through all three and is drawn over every smaller road. Each school sits in its location's area with its staff homes around it, joined by roads that read as roads: sealed in metro and regional, dirt tracks in remote, square-cornered, never crossing the highway outside metro. A key explains every mark. Any school without a hand-placed spot still gets one inside its area.
+  - Acceptance: every school and every teacher and admin is placed inside its own location's area, no two homes overlap, and every home has a road to its school; the key lists every mark on the map. Walkthrough as player: the map shows the three areas and every school.
+- P2-M2-02 Day clock
+  - mode: AFK | blocked-by: P2-M2-01 | parallel-safe: no
+  - A clock from 6 am to 11:30 pm the player can drag or play. Each person is at school, on the way, home, still working at home, or asleep. Teachers leave at 3:30 pm, admins at 5 pm. Someone whose profile says they mark after 9 pm shows a bright glowing window and a moon after 9 pm; others show a plain lit window in the evening and dark when out or asleep. City staff walk; everyone else drives. Hovering or focusing a home shows the person, what they are doing at that time and, when working late, the evidence words with their source. Night darkens the map.
+  - Acceptance: tests for each status at set times for a teacher, an admin and a late worker; the late glow appears only for people whose facts say so. Walkthrough as player: drag to 9:40 pm and see glows only at late workers' homes.
+- P2-M2-03 Risk signals and labels
+  - mode: AFK | blocked-by: P2-M2-01 | parallel-safe: yes
+  - A high-risk school has a small fire on its roof, a medium-risk school a plume of smoke, a low-risk school neither. Label buttons (None, Risk, School type) tag every school sign with its risk or type. Hovering or focusing a school shows its location, type, risk, weeks to renewal and how many of its staff you have played.
+  - Acceptance: fire exactly on high-risk schools and smoke exactly on medium-risk ones; each label shows the right word on every sign.
+- P2-M2-04 Roam
+  - mode: AFK | blocked-by: P2-M2-01, P2-M1-05 | parallel-safe: no
+  - The map is the hub. Clicking any school, in any order, opens that school's comic page (today's page, one school); a button returns to the map. Progress counts teachers and admins played across the town. A person mid-day must finish before the player leaves the page.
+  - Acceptance: any school can be opened first; people at a school can be played in any order; progress moves on each finished day; the map marks played people.
+- P2-M2-05 Pins and closing note
+  - mode: AFK | blocked-by: P2-M2-04, P2-M1-06, P2-M1-07 | parallel-safe: no
+  - The player can pin a short note at any time on the map; each pin keeps the clock time it was pinned at. Once one person has been played, Finish opens the closing note: the player's own words first, with no hints. Only then does the game propose shared traits among the people played, grouped by risk, location and school type; the player keeps or drops each. The digest includes the closing note and pins (you noticed), kept proposals with their proof (game-suggested), and lists schools not visited.
+  - Acceptance: no proposal exists before the closing note is submitted; proposals cover only people played; dropped ones stay out of the digest; pins appear in the digest with their time; unvisited schools are listed.
+
 ## Prototype (throwaway, no IDs, no tests): Scene screen
 - mode: HITL | blocked-by: P2-M1-04
 - One screen, 3 variants behind a switch: (1) Sims-style icon bubbles floating over a character, (2) sequential inner monologue told through icons with evidence underneath, (3) one wildcard that breaks one of Carson's UI signals on purpose. Reading kept minimal; thought text only on tap. Ed-tech "Boxed form" is the starting vocabulary and may be challenged with a reason. Light only, neutral accent, proposed on the LEFT and any existing version on the RIGHT, pixel-level review. Spec the real Scene, free-roam map and guided-flow screens only after Carson picks.
@@ -57,9 +80,10 @@ Real data adapters. Network layer (states, dioceses, IT approval gate). Other do
 1. Action list ranking rule (risk, leverage, or both). → decided, see CHANGE.
 2. Gap bubble look (dashed "?") and whether tapping it logs it automatically. → decided, see CHANGE.
 3. Scene visual direction (decided by the prototype). → decided, see CHANGE.
-4. Free-roam navigation (map or list) and the opt-out from guided mode. → still deferred.
+4. Free-roam navigation (map or list) and the opt-out from guided mode. → decided, see CHANGE (town map, roam).
 5. When the network and IT-gate layer returns (suggest M2). → still deferred.
 6. Final project name. → decided, see CHANGE.
+7. Term replay (watch a person or school over weeks, not one day). → deferred; Carson: needed later to understand experience over time.
 
 ## Dropped or shortened (flagged, not silent)
 - Network layer (states, dioceses, IT approval gate) and network-level effects: deferred, you chose tiny and no network type.
@@ -86,3 +110,7 @@ Real data adapters. Network layer (states, dioceses, IT approval gate). Other do
 - CHANGE 2026-12-11: P2-M1-03 rev 1: each person's row shows a map of their day (seen, now, not seen); the chapter header shows each school's weeks to renewal with the worries and gaps found there so far. Information only: no points, quizzes, guesses or drag-to-order (Carson: gamify the presentation, never the judgment). Design: `docs/design/combined.html`.
 - CHANGE 2026-12-11: P2-M1-04 rev 1 (Carson): a teacher carries their coffee mug only at school (classroom, staffroom), never at home.
 - CHANGE 2026-12-11: P2-M1-03 rev 2 (Carson: the anonymous day map "doesn't make sense"): under each name, a trail of the actual choices. Each fork shows its time, the option taken (inked) and the option not taken (greyed but named); the full wording is on hover; the moment being played shows "now". Replaces the day map.
+- CHANGE 2026-12-11: open decision 4 (Carson): free roam on a living town map; see M2. The out-of-scope "free-roam world map" line no longer applies.
+- CHANGE 2026-12-11: P2-M1-03 rev 3 (Carson): the lens screen and guided chapter order are replaced by the town map (P2-M2-04): one comic page per school, opened in any order. Lenses survive as map labels (P2-M2-03) and as the groups the closing proposals use (P2-M2-05).
+- CHANGE 2026-12-11: P2-M1-06 rev 1 (Carson): chapter-end notes are replaced by pins plus one closing note before the digest (P2-M2-05); "your words first, then the game's suggestions" is unchanged.
+- CHANGE 2026-12-11: P2-M1-07 rev 1: the digest also lists pins with their time and the schools not visited.
