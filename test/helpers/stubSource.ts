@@ -1,4 +1,4 @@
-import type { Account, Event, Person, Profile, SchoolClass } from "../../src/domain/types";
+import type { Account, Event, Person, Profile, SchoolClass, Term, WeekItem } from "../../src/domain/types";
 import type { Source } from "../../src/domain/source";
 import { freeze } from "../../src/domain/freeze";
 
@@ -36,5 +36,11 @@ export class StubSource implements Source {
   }
   listEvents(_personId: string): readonly Event[] {
     return freeze([]);
+  }
+  getTerm(): Term {
+    return freeze({ name: "Stub term", schoolYearStart: "2026-08-31", weeks: [{ n: 1, start: "2026-10-26", schoolDays: 5 }] });
+  }
+  listWeekItems(personId: string): readonly WeekItem[] {
+    return freeze(personId === "stub-p" ? [{ id: "w1", personId, week: 1, at: "2026-10-27T15:00:00", kind: "quiet" as const, quiet: "no-logins" as const }] : []);
   }
 }

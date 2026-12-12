@@ -1,4 +1,4 @@
-import type { Account, Event, Person, Profile, SchoolClass } from "./types";
+import type { Account, Event, Person, Profile, SchoolClass, Term, WeekItem } from "./types";
 
 /**
  * The only way the game reads data. Read-only by design: there is no write method,
@@ -11,4 +11,8 @@ export interface Source {
   listClasses(): readonly SchoolClass[];
   getProfile(personId: string): Profile | undefined;
   listEvents(personId: string): readonly Event[];
+  /** The term calendar (M4). */
+  getTerm(): Term;
+  /** Every scripted item for a person across the term, unreleased ones included; the engine releases them by date. */
+  listWeekItems(personId: string): readonly WeekItem[];
 }
