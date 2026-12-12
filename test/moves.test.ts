@@ -22,8 +22,9 @@ describe("P2-M4-08 moves, bets and reactions", () => {
     for (const move of MOVES) {
       const plans = logPlan({}, "kestrel-bay", 3, { move, targetId: "dana", bets: {} });
       const r = reactionTo(src, plans, "kestrel-bay", 4, END)!;
-      const w = warmthOf(src, "dana", 4, END).warmth!;
-      expect(r.personId).toBe("dana");
+      const who = move === "escalate" ? "hale" : "dana"; // an escalation always reaches the signer
+      const w = warmthOf(src, who, 4, END).warmth!;
+      expect(r.personId).toBe(who);
       expect(r.text).toBe(reactions["kestrel-bay"]![move][w]);
     }
   });
@@ -50,5 +51,14 @@ describe("P2-M4-08 moves, bets and reactions", () => {
   it("[P2-M4-08] nothing in a plan scores or ranks the bets", () => {
     const plans = logPlan({}, "kestrel-bay", 3, { move: "wait", bets: { dana: "warm" } });
     expect(Object.keys(planOf(plans, "kestrel-bay", 3)!).sort()).toEqual(["at", "bets", "move", "targetId", "text"]);
+  });
+});
+
+describe("P2-M4-08 escalations", () => {
+  it("[P2-M4-08] an escalation is answered by the signer in their own voice, whoever was picked", () => {
+    const plans = logPlan({}, "harlow-grove", 3, { move: "escalate", targetId: "ines", bets: {} });
+    const r = reactionTo(src, plans, "harlow-grove", 4, END)!;
+    expect(r.personId).toBe("june");
+    expect(r.text).not.toMatch(/\bJune\b/);
   });
 });

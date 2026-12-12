@@ -38,7 +38,7 @@ export function WeekBar({ log, current, started, onChoose, g, onFinish }: {
       {g && onFinish && log.playing !== undefined && (
         <div className="wkfinish">
           <div className="bar" role="progressbar" aria-label="Teachers and admins seen" aria-valuenow={progress(g.sweep)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress(g.sweep)}%` }} /></div>
-          <span className="note">{g.sweep.visited.size} seen · {progress(g.sweep)}%</span>
+          <span className="note">{g.sweep.visited.size} of {Object.keys(g.roles).length} seen · {progress(g.sweep)}%</span>
           <button className="btn primary sm" disabled={!canFinish(g)} title={canFinish(g) ? "Write your read and see the weekly digest" : "Open at least one school first"} onClick={onFinish}>Finish the week →</button>
         </div>
       )}

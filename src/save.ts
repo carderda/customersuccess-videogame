@@ -2,7 +2,7 @@
 import type { Game } from "./engine/game";
 import type { WeekLog } from "./engine/weeks";
 import type { Notes } from "./engine/notes";
-import type { Plans } from "./engine/moves";
+import { MOVES, WARMTHS, type Plans } from "./engine/moves";
 
 /** M4 PR 3: the term-long record beside the week's game: moves and bets, your weekly reads, front pages read. */
 export interface TermRecord {
@@ -55,7 +55,7 @@ export function loadGame(): { game: Game; view: View; log: WeekLog; notes: Notes
     // saves from before PR 3 have no record: start an empty one rather than dropping the run
     const rc = isObj(s.record) ? s.record : {};
     const record: TermRecord = {
-      plans: isObj(rc.plans) && Object.values(rc.plans).every((p) => isObj(p) && isObj(p.bets)) ? (rc.plans as unknown as Plans) : {},
+      plans: isObj(rc.plans) && Object.values(rc.plans).every((p) => isObj(p) && isObj(p.bets) && (p.move === undefined || (MOVES as readonly unknown[]).includes(p.move)) && Object.values(p.bets).every((w) => (WARMTHS as readonly unknown[]).includes(w))) ? (rc.plans as unknown as Plans) : {},
       reads: isObj(rc.reads) && Object.values(rc.reads).every((t) => typeof t === "string") ? (rc.reads as Record<number, string>) : {},
       papers: Array.isArray(rc.papers) && rc.papers.every((n) => typeof n === "number") ? (rc.papers as number[]) : [],
     };

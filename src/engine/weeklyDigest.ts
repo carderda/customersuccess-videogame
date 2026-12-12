@@ -116,7 +116,16 @@ export function weeklyDigest(src: Source, week: number, plans: Plans, notes: Not
 
 /** Player text can't break the export: lines that would start a heading, quote, list or rule are escaped. */
 export const escapeMd = (s: string) =>
-  s.split(/\r?\n/).map((l) => l.replace(/^(\s*)([#>*+-]|=+$|\d+[.)])/, "$1\\$2")).join("  \n");
+  s
+    .split(/\r?\n/)
+    .map((l) =>
+      l
+        // inline: emphasis, links, code spans, raw HTML
+        .replace(/([\\`*_[\]<>])/g, "\\$1")
+        // line starts: headings, lists, rules, setext underlines, code fences
+        .replace(/^(\s*)([#+-]|~|=+$|\d+[.)])/, "$1\\$2"),
+    )
+    .join("  \n");
 
 const forReader = (id: SectionId, r: Reader | "all") => r === "all" || ROUTE[id].includes(r);
 

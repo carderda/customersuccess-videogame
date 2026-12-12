@@ -36,7 +36,8 @@ describe("P2-M4-10 understood", () => {
     const kestrel = staff.filter((p) => p.accountId === "kestrel-bay");
     const offPeople = kestrel.filter((p) => releasedItems(src, p.id, now).some((i) => i.week === 4 && i.kind === "task" && i.task!.mode === "off"));
     const bubbles = offPeople.flatMap((p) => releasedItems(src, p.id, now).filter((i) => i.week === 4 && (i.kind === "words" || i.kind === "survey")).map((i) => [p.id, i.id] as const));
-    if (bubbles.length) expect(isUnderstood(src, g, plans, "kestrel-bay", now)).toBe(false);
+    expect(bubbles.length).toBeGreaterThan(0);
+    expect(isUnderstood(src, g, plans, "kestrel-bay", now)).toBe(false);
     for (const [pid, iid] of bubbles) g = tapItem(g, src, pid, iid, now);
     expect(isUnderstood(src, g, {}, "kestrel-bay", now)).toBe(false);
     expect(isUnderstood(src, g, plans, "kestrel-bay", now)).toBe(true);
@@ -85,6 +86,12 @@ describe("P2-M4-11 weekly digest", () => {
     const heads = md.split("\n").filter((l) => /^#{1,6} /.test(l));
     expect(heads.some((h) => h.includes("heading") || h.includes("also"))).toBe(false);
     expect(escapeMd("## x")).toBe("\\## x");
+  });
+  it("[P2-M4-11] code fences, raw HTML and inline links in player text can't break the export", () => {
+    const md = weeklyMarkdown(weeklyDigest(src, 4, logPlan({}, "kestrel-bay", 4, { text: "[x](y) *bold* <details>" }), {}, "```\n~~~\nread", END));
+    expect(md.split("\n").some((l) => /^(```|~~~)/.test(l))).toBe(false);
+    expect(md).not.toMatch(/(^|[^\\])\[x\]\(y\)/);
+    expect(md).not.toMatch(/(^|[^\\])<details>/);
   });
   it("[P2-M4-11] one reader's copy holds only the sections stamped for them", () => {
     const md = weeklyMarkdown(weeklyDigest(src, 4, plans, {}, "r", END), "product");

@@ -44,7 +44,8 @@ export function logPlan(plans: Plans, accountId: string, week: number, p: { move
   if (!p.move && !text) throw new Error("pick a move or write your own");
   const bets: Record<string, Warmth> = {};
   for (const [id, w] of Object.entries(p.bets ?? {})) if (WARMTHS.includes(w)) bets[id] = w;
-  return { ...plans, [k]: { move: p.move, targetId: p.move ? p.targetId : undefined, text, bets, at: at.toISOString() } };
+  const targetId = p.move === "escalate" ? undefined : p.move ? p.targetId : undefined;
+  return { ...plans, [k]: { move: p.move, targetId, text, bets, at: at.toISOString() } };
 }
 
 /** The bet made last week on this person's warmth this week, if any. */
@@ -63,7 +64,7 @@ export interface Reaction {
 export function reactionTo(src: Source, plans: Plans, accountId: string, week: number, now: Date = new Date()): Reaction | undefined {
   const plan = planOf(plans, accountId, week - 1);
   if (!plan?.move) return undefined;
-  const personId = plan.targetId ?? defaultTarget(src, accountId, plan.move);
+  const personId = plan.move === "escalate" ? defaultTarget(src, accountId, "escalate") : plan.targetId ?? defaultTarget(src, accountId, plan.move);
   if (!personId) return undefined;
   const w = warmthOf(src, personId, week, now).warmth;
   const text = w && reactions[accountId]?.[plan.move][w];

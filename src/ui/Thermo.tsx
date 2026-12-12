@@ -22,7 +22,7 @@ export function thermoSvg(w: Warmth | undefined, bet?: Warmth, scale = 1, held =
   }
   if (bet) {
     const y = bot - (bot - top) * LEVEL[bet];
-    out += `<path class="bet" data-bet="${bet}" d="M${tx - 5 * s} ${y} H${tx + tw + 5 * s}" stroke="${FILL[bet]}" stroke-width="2.4" stroke-dasharray="3 2"/>`;
+    out += `<path class="bet" data-bet="${bet}" d="M${tx - 8 * s} ${y} H${tx + tw + 8 * s}" stroke="${FILL[bet]}" stroke-width="3" stroke-dasharray="3 2"/>`;
   }
   return out + "</svg>";
 }

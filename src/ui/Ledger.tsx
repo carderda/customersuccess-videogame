@@ -201,7 +201,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
                 {MOVES.map((m) => (
                   <button key={m} type="button" className={`pick${move === m ? " on" : ""}`} aria-pressed={move === m} onClick={() => setMove(move === m ? undefined : m)}>{MOVE_LABEL[m]}</button>
                 ))}
-                {move && move !== "wait" && (
+                {move && move !== "wait" && move !== "escalate" && (
                   <label className="with">with{" "}
                     <select value={target ?? defaultTarget(src, accountId, move) ?? ""} onChange={(e) => setTarget(e.target.value)} aria-label="Who the move is for">
                       {staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -211,7 +211,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
               </div>
               <div className="ownrow">
                 <input className="own" aria-label="Your move in your own words" maxLength={MOVE_TEXT_MAX} value={own} onChange={(e) => setOwn(e.target.value)} placeholder={move ? "add a line in your own words (optional)" : "or write your own move"} />
-                <button className="btn primary sm" disabled={!move && !own.trim()} onClick={() => onLogPlan({ move, targetId: move && move !== "wait" ? target ?? defaultTarget(src, accountId, move) : undefined, text: own, bets })}>Log move and bets</button>
+                <button className="btn primary sm" disabled={!move && !own.trim()} onClick={() => onLogPlan({ move, targetId: move && move !== "wait" ? (move === "escalate" ? defaultTarget(src, accountId, move) : target ?? defaultTarget(src, accountId, move)) : undefined, text: own, bets })}>Log move and bets</button>
               </div>
               <p className="note">{Object.keys(bets).length} of {staff.length} bets set · once logged it's final. Next week your dashed line sits beside what happened. No score.</p>
             </>

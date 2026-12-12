@@ -3,7 +3,8 @@ import type { MoveKind } from "../engine/moves";
 
 /**
  * How people answer the CSM's move, the week after it (P2-M4-08). Written per school × move × how the person
- * the move targets feels that week, so a reaction always agrees with their arc. Invented words only (docs/DATA.md).
+ * the move targets feels that week, so a reaction always agrees with their arc. Escalations are answered by the
+ * signer (or, with no signer on file, the champion), in their own voice. Invented words only (docs/DATA.md).
  */
 export const reactions: Readonly<Record<string, Readonly<Record<MoveKind, Readonly<Record<Warmth, string>>>>>> = {
   "kestrel-bay": {
@@ -23,9 +24,9 @@ export const reactions: Readonly<Record<string, Readonly<Record<MoveKind, Readon
       warm: "The guide was short and it worked. Passed it round the English team.",
     },
     escalate: {
-      cool: "I'd rather you'd talked to us before going over our heads.",
-      mixed: "Mr Hale mentioned you'd been in touch. He wants numbers before January.",
-      warm: "Good that Mr Hale heard it from you. He's asked us for a usage update.",
+      cool: "My staff say you went over their heads. Talk to them before you come to me.",
+      mixed: "Thanks for flagging it. I'll want usage numbers before January.",
+      warm: "Good to hear it straight from you. Send me a usage update and we'll talk renewal.",
     },
     wait: {
       cool: "Nobody from your side this week. The essay problem hasn't gone away.",
@@ -50,9 +51,9 @@ export const reactions: Readonly<Record<string, Readonly<Record<MoveKind, Readon
       warm: "Printed the offline guide for the staffroom. Uploads finally go through overnight.",
     },
     escalate: {
-      cool: "June's not happy you went to her first. She hears about outages from us daily.",
-      mixed: "June wants a plan for the outages before she signs anything.",
-      warm: "June appreciated hearing it straight. She'd like to keep the contract going.",
+      cool: "I hear about the outages from my staff every day. I don't need it from you too.",
+      mixed: "I want a plan for the outages before I sign anything.",
+      warm: "Thank you for being straight with me. I'd like to keep the contract going.",
     },
     wait: {
       cool: "Another outage, and nobody checked in.",
@@ -77,9 +78,9 @@ export const reactions: Readonly<Record<string, Readonly<Record<MoveKind, Readon
       warm: "The guide answered the questions the new teachers kept asking me.",
     },
     escalate: {
-      cool: "Ruth asked why this went to her. Things were fine at our level.",
-      mixed: "Ruth is happy to talk, after the budget meeting.",
-      warm: "Ruth liked the update. She's asking about adding the science department.",
+      cool: "Why has this come to me? Things seemed fine at the staff level.",
+      mixed: "Happy to talk, after the budget meeting.",
+      warm: "Useful update. What would it cost to add the science department?",
     },
     wait: {
       cool: "Quiet week. A couple of us went back to paper for feedback.",
@@ -104,9 +105,9 @@ export const reactions: Readonly<Record<string, Readonly<Record<MoveKind, Readon
       warm: "The offline guide went out to families. Fewer lost submissions this week.",
     },
     escalate: {
-      cool: "Dev wasn't expecting that. He thought we were managing.",
-      mixed: "Dev wants to see the sync numbers before the March renewal.",
-      warm: "Dev's open to talking about the sister school after hearing from you.",
+      cool: "I wasn't expecting this. I thought we were managing.",
+      mixed: "Show me the sync numbers before the March renewal.",
+      warm: "Thanks for the heads-up. I'm open to talking about the sister school.",
     },
     wait: {
       cool: "A week of failed syncs and no word from you.",
