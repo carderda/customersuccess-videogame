@@ -94,6 +94,53 @@ Design: `docs/design/signals.html` (A + C, approved by Carson 11 Dec 2026; smoke
   - The key gains the renewal row, the mailbox, the speech tab and the "what you found" tab, and shows the new fire and smoke.
   - Acceptance: the key lists every mark on the map, including the four new ones.
 
+## M4 Weekly town
+Direction set by Carson 12 Dec 2026 after four adversarial reviews (software engineer, CS manager, head of CS, game designer). Purpose: understand customers over time. The player becomes each person for their week, then steps back as the CSM. The world stays invented (public repo, no real data) and moves on a simulated live feed pinned to the real calendar. Information, not outcomes: no score, no win or lose, no replaying a week to chase a renewal. Designs: `docs/design/pins.html` (ledger, direction B) and `docs/design/sentiment.html` (thermometer, direction B). Every UI line is checked at 1280x800 and 390x844.
+- P2-M4-01 Simulated term
+  - mode: HITL (Carson checks the arcs read true) | critical: yes (public repo must hold no real data) | blocked-by: P2-M1-02 | parallel-safe: no
+  - The town runs a scripted term of 10 weeks pinned to the real calendar: the current week comes from today's date and the term's start date, and each real day releases that day's data. Every week, every playable person has data: task activity by task type (marking essays, quizzes, feedback, reports, lesson prep) as on the platform with AI, on the platform by hand, or off the platform; their own words (tickets, emails, call notes); and any survey answer. A quiet week is data too ("no logins this week", "same use as last week"). Each person follows an arc across the term (e.g. against the platform in week 1, warming by week 3, settled by week 6 because of a named cause). Planted patterns are noisy: each holds for most of its group, has at least one counter-example, and comes with a base rate outside the group.
+  - Acceptance: the same date always gives the same week and the same data; every person has a record for every released week; data dated after today is never shown; a coverage test shows each planted pattern has at least one counter-example and a base rate; the scan test still finds no real names, emails or edexia strings.
+- P2-M4-02 Weeks: catch up or skip ahead
+  - mode: AFK | blocked-by: P2-M4-01 | parallel-safe: no
+  - Played weeks are locked: no redo. If weeks were missed (it's week 8, last played week 4), the player either plays the earliest missed week (5) or skips ahead to any released week (6, 7 or 8). A skipped week stays skipped and shows as skipped in the log. A weeks scrubber sits above the map; inside a week, the day clock works as today.
+  - Acceptance: a finished week can't be replayed; from week 4 played and week 8 current, exactly weeks 5–8 are offered; skipping to 7 marks 5 and 6 skipped; future weeks can't be opened. Walkthrough as player at both widths.
+- P2-M4-03 School facts
+  - mode: AFK | blocked-by: P2-M4-01 | parallel-safe: yes
+  - Each school carries: seats bought vs teachers active this week, usage trend (up, flat or down over the last 3 weeks), champion, renewal signer, last contact with each, contract value and an expansion signal (another department or a sister school). Shown on the school's hover and at the top of its page; the renewal row on the sign stays. A fact the data can't give is a gap ("signer ?"), never a guess.
+  - Acceptance: each fact matches the term data for the chosen week; an unknown signer shows as a gap; trend changes when the week changes.
+- P2-M4-04 Risk from signals
+  - mode: AFK | blocked-by: P2-M4-01, P2-M4-03 | parallel-safe: yes
+  - Risk is worked out each week from the signals, not set in the seed: weeks to renewal, signer known or not, usage trend, open tickets and the people's warmth. Fire and smoke follow it, so they can grow or die down week to week. The school's hover and the key give the top two reasons (e.g. "no known signer · renews in 6 wks").
+  - Acceptance: a rule table test covers every input; an unknown signer within 10 weeks of renewal is at least medium; risk changes on the map when the week changes; every fire or smoke has two reasons on hover.
+- P2-M4-05 Task strip
+  - mode: AFK | blocked-by: P2-M4-01 | parallel-safe: no
+  - Replaces day moments and their choices. A person's week is one screen: a strip of their tasks on the day clock, each marked on the platform with AI, on the platform by hand, or off the platform. Bubbles over the person explain why; tapping a bubble shows the thought at once in a large balloon (no second hover), with source and confidence under it. A school opens as one page with its people's strips stacked, so a full weekly sweep takes far fewer clicks than today's ~195. Everyone counts every week: a quiet or unchanged week is shown as a signal, not skipped.
+  - Acceptance: every task in the week's data appears on the strip with the right mark; tapping a bubble shows its words with no further action; a whole school can be swept from one page; a scripted full weekly sweep takes at most 60 clicks; no choice buttons remain.
+- P2-M4-06 Warmth thermometer
+  - mode: AFK | blocked-by: P2-M4-01 | parallel-safe: yes
+  - Each person gets a weekly warmth toward the platform (cool, mixed, warm), read from their own words, usage shifts and survey answers. Shown as a thermometer: the tube fills cool blue, amber or warm orange; a grey bulb with "?" means no evidence that week. Hover or focus shows the 2–3 pieces of evidence behind it, so it is never a bare verdict. The marks explain themselves: no symbol that needs a key.
+  - Acceptance: tests that each person's warmth follows their arc's evidence; a week with no evidence shows "?"; every warmth has evidence on hover. Pixel review at both widths.
+- P2-M4-07 School ledger and margin notes
+  - mode: AFK | blocked-by: P2-M4-02, P2-M4-06 | parallel-safe: no
+  - Each school has a ledger: rows are its people, columns are weeks (skipped weeks marked, future weeks hatched), each cell holds the thermometer. Pins become margin notes written in this week's cell for a person. The view is one school, so rows never repeat the school name. A house mark beside each name lights that home on the map on hover or focus. Replaces the free pin box under the map.
+  - Acceptance: a note written for a person in week 3 shows in their week-3 cell and in the digest; hovering a row's house mark lights exactly that home; skipped and future weeks look different from played ones.
+- P2-M4-08 CSM move, bets and reactions
+  - mode: AFK | blocked-by: P2-M4-05, P2-M4-06 | parallel-safe: no
+  - At the end of a school's week, the player steps back as the CSM: they pick a move for the school from a short list (e.g. book a check-in, offer a training, send a guide, escalate to the signer, wait) with an optional line of their own, and bet each person's warmth for next week. Next week the ledger shows the bet as a dashed line on that person's thermometer beside the actual warmth, and the people react to the move in their own words, as written in the term script. No score, no right answer, no undo.
+  - Acceptance: a bet made in week 3 shows as a dashed line in week 4; the reactions shown match the move picked; nothing anywhere ranks or scores the player's bets; a week's move can't be changed once the week is finished.
+- P2-M4-09 Week opener
+  - mode: AFK | blocked-by: P2-M4-02, P2-M4-08 | parallel-safe: yes
+  - Each week opens on the player's open bets from last week ("You expected Dana to warm up after the PD offer") and the week in numbers across the town (people, tasks on the platform vs last week, new tickets, survey replies). Week 1 opens on one framed line; each map icon is taught the first time it matters, and the key folds away. Finish and the week's progress are visible without scrolling at 1280x800.
+  - Acceptance: the opener lists exactly the bets made last week; the numbers match the week's data; week 1 shows no bets; Finish is on screen at 1280x800 on load.
+- P2-M4-10 Map shows what you understand
+  - mode: AFK | blocked-by: P2-M4-05, P2-M4-08 | parallel-safe: yes
+  - Nothing to win or lose. A school is marked understood for the week once every person's strip has been opened, every bubble on an off-platform task has been tapped, and a move has been logged; the map marks it (a stamp on its sign). Fire and smoke still show risk; understanding never hides them.
+  - Acceptance: the stamp appears only when all three conditions hold for that week, and resets for a new week; risk marks are unchanged by it.
+- P2-M4-11 Weekly digest
+  - mode: AFK | blocked-by: P2-M4-07, P2-M4-08 | parallel-safe: no
+  - Written for three readers: the player next week, their CS team and the product team. Your own read is written first, then the game's patterns unlock. Four sections: (1) since last week: per person, bet vs actual warmth and the reason; (2) off-platform map: per school, the task types still off the platform and the blocker for each (the product team's section); (3) patterns, each with its counter-examples and base rate ("5 of 6 at high-risk schools vs 1 of 7 elsewhere"); (4) next moves per school and open gaps grouped by question (one line per question, listing the people, not one line per person). Student-level gaps that change no CS decision are left out. Markdown export stamped with the week and date; player text can't break the markdown structure.
+  - Acceptance: a scripted week produces all four sections; gaps are grouped by question; every pattern line shows a counter-example count and a base rate; the export carries the week and date; a closing note containing "## heading" stays inside its section.
+
 ## Prototype (throwaway, no IDs, no tests): Scene screen
 - mode: HITL | blocked-by: P2-M1-04
 - One screen, 3 variants behind a switch: (1) Sims-style icon bubbles floating over a character, (2) sequential inner monologue told through icons with evidence underneath, (3) one wildcard that breaks one of Carson's UI signals on purpose. Reading kept minimal; thought text only on tap. Ed-tech "Boxed form" is the starting vocabulary and may be challenged with a reason. Light only, neutral accent, proposed on the LEFT and any existing version on the RIGHT, pixel-level review. Spec the real Scene, free-roam map and guided-flow screens only after Carson picks.
@@ -106,7 +153,11 @@ Design: `docs/design/signals.html` (A + C, approved by Carson 11 Dec 2026; smoke
 4. Free-roam navigation (map or list) and the opt-out from guided mode. → decided, see CHANGE (town map, roam).
 5. When the network and IT-gate layer returns (suggest M2). → still deferred.
 6. Final project name. → decided, see CHANGE.
-7. Term replay (watch a person or school over weeks, not one day). → deferred; Carson: needed later to understand experience over time.
+7. Term replay (watch a person or school over weeks, not one day). → decided, see M4 (weekly town).
+8. Move list for P2-M4-08: which moves, and whether free text alone is allowed. Default: book a check-in, offer a training, send a guide, escalate to the signer, wait.
+9. What "understood" means for P2-M4-10. Default: every strip opened, every off-platform bubble tapped, a move logged.
+10. After week 10: a new term, or the finished term stays open as a record. Default: it stays open; a new term is a new seed.
+11. The night dimming that turns the orange renewal row brick-brown at 9:40 pm (noticed in M3 review).
 
 ## Dropped or shortened (flagged, not silent)
 - Network layer (states, dioceses, IT approval gate) and network-level effects: deferred, you chose tiny and no network type.
@@ -140,3 +191,9 @@ Design: `docs/design/signals.html` (A + C, approved by Carson 11 Dec 2026; smoke
 - CHANGE 2026-12-11: the "Dropped or shortened" lines on free-roam navigation and guided chapter order no longer apply: both are settled by M2 (town map, roam in any order).
 - CHANGE 2026-12-11: devices: every UI acceptance line is checked at 1280x800 (laptop) and 390x844 (phone).
 - CHANGE 2026-12-11: P2-M2-04 rev 1: a reload restores the game and the screen; browser Back from a school returns to the map.
+- CHANGE 2026-12-12: open decision 7 (Carson): term replay is the core of M4; a week is a real calendar week (or less), tied to a live simulated feed.
+- CHANGE 2026-12-12: P2-M1-05 day moments and their choices are replaced by the task strip (P2-M4-05). Reason: choices decided which evidence a player saw, so one path never showed the key finding (reviewers).
+- CHANGE 2026-12-12: P2-M2-05 pins become margin notes in the school ledger (P2-M4-07); the closing note's "your words first, then the game's patterns" carries into the weekly digest (P2-M4-11).
+- CHANGE 2026-12-12: P2-M1-07 digest is replaced by the weekly digest (P2-M4-11); actions ranked by risk × leverage no longer apply.
+- CHANGE 2026-12-12: P2-M2-03 risk is no longer a fixed seed attribute; it is worked out each week (P2-M4-04). Fire, smoke and risk labels stay as the "go here" signal (Carson).
+- CHANGE 2026-12-12: "Real-data adapters" and "Profile enrichment" stay out: the world is invented (Carson); profiles stay static, and change over time comes from the weekly term data, not from editing profiles.
