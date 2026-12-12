@@ -1,5 +1,6 @@
 // The whole run's state, driven by the screens. Pure: every function returns a new Game.
 import type { Source } from "../domain/source";
+import { riskOf, type RiskRead } from "./school";
 import { bubbles, type Bubble } from "./bubbles";
 import { choose, currentMoment, isDayOver, startDay, type Day } from "./day";
 import { decide, startNoticing, submitNote, type Noticing } from "./noticing";
@@ -41,6 +42,8 @@ export interface Game {
   readonly noticings: Readonly<Record<string, Noticing>>;
   readonly pins: readonly Pin[];
   readonly closing?: Closing;
+  /** The term week this sweep plays (M4). Undefined only for old non-town games. */
+  readonly week?: number;
 }
 
 export function newGame(src: Source, lens: Lens): Game {
@@ -51,8 +54,14 @@ export function newGame(src: Source, lens: Lens): Game {
 
 // spec: P2-M2-04
 /** The town sweep: the map is the hub; any school, any person, any order. */
-export function newTownGame(src: Source): Game {
-  return { ...newGame(src, "risk"), lens: "town", sweep: startRoam(src) };
+export function newTownGame(src: Source, week?: number): Game {
+  return { ...newGame(src, "risk"), lens: "town", sweep: startRoam(src), week };
+}
+
+/** A school's risk for the week being played (P2-M4-04); a game without a week falls back to the seed. */
+export function riskFor(src: Source, g: Game, accountId: string, now: Date = new Date()): RiskRead {
+  if (g.week) return riskOf(src, accountId, g.week, now);
+  return { level: src.listAccounts().find((a) => a.id === accountId)!.attributes.risk, score: 0, reasons: [] };
 }
 
 const isTown = (g: Game) => g.lens === "town";

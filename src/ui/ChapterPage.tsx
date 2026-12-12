@@ -1,11 +1,13 @@
 import { type KeyboardEvent, type MouseEvent } from "react";
 import { bubbles, moodOf } from "../engine/bubbles";
 import { currentMoment, dayTrail, type Day } from "../engine/day";
-import { chooseOption, enterPerson, schoolSignals, tapBubble, type Game } from "../engine/game";
+import { chooseOption, enterPerson, riskFor, schoolSignals, tapBubble, type Game } from "../engine/game";
 import { momentById, type Place } from "../engine/moments";
 import { chapterLabel, progress, type Chapter } from "../engine/sweep";
 import { bodyOf, lineIcon, scene, type BubbleState, type IconKind, type Prop } from "./art";
 import { choiceIcon, ChoiceTrail, PictureCard, RenewalTrack } from "./Look";
+import { SchoolFactsBox } from "./SchoolFacts";
+import { weeksToRenewal } from "../engine/school";
 import { Svg } from "./Svg";
 import { account, crowdOf, facadeFor, person, src, staffOf, TYPE_WORD } from "./world";
 
@@ -95,7 +97,8 @@ export function ChapterPage({ g, update, index, onBack }: { g: Game; update: (fn
         <span className="lbl">{seen} / {ch.personIds.length} here · {progress(g.sweep)}% of the town</span>
       </div>
       <div className="tracks">
-        {ch.accountIds.map((aid) => <RenewalTrack key={aid} a={account(aid)} signals={schoolSignals(src, g, aid)} />)}
+        {ch.accountIds.map((aid) => <RenewalTrack key={aid} a={account(aid)} weeks={g.week ? weeksToRenewal(src, account(aid), g.week) : undefined} signals={schoolSignals(src, g, aid)} />)}
+        {g.week && ch.accountIds.map((aid) => <SchoolFactsBox key={`f-${aid}`} accountId={aid} week={g.week!} risk={riskFor(src, g, aid)} />)}
       </div>
       <div className="pagewrap">
       <div className="page">
@@ -113,7 +116,7 @@ export function ChapterPage({ g, update, index, onBack }: { g: Game; update: (fn
                 <div className="tags">
                   <span className="chip">{TYPE_WORD[a.attributes.institutionType]}</span>
                   <span className="chip">{a.attributes.location}</span>
-                  <span className="chip">{a.attributes.risk} risk</span>
+                  <span className="chip" data-risk={riskFor(src, g, aid).level}>{riskFor(src, g, aid).level} risk</span>
                 </div>
               </div>
             </div>,

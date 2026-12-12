@@ -4,13 +4,15 @@ import { bubbles, type BubbleKind } from "./bubbles";
 import type { Game } from "./game";
 import type { Source } from "../domain/source";
 import type { Account, Event } from "../domain/types";
+import { weeksToRenewal } from "./school";
 
 /** Renewal within this many weeks is flagged on the sign. */
 export const RENEWAL_SOON_WEEKS = 10;
 
 // spec: P2-M3-01
-export function renewalOf(a: Account): { weeks?: number; soon: boolean; label: string } {
-  const weeks = a.renewalInWeeks;
+// spec: P2-M4-03 — counted from the week being played
+export function renewalOf(src: Source, a: Account, week: number): { weeks?: number; soon: boolean; label: string } {
+  const weeks = weeksToRenewal(src, a, week);
   if (weeks === undefined) return { soon: false, label: "RENEWAL DATE ?" };
   return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: `RENEWS IN ${weeks} WK` };
 }

@@ -14,7 +14,7 @@ function MiniGrid({ i }: { i: Insight }) {
   return <Svg html={`<svg width="${3 * (c + gap) + 1}" height="${rows.length * 8 + 1}" shape-rendering="crispEdges">${s}</svg>`} />;
 }
 
-export function DigestScreen({ g, onRestart }: { g: Game; onRestart: () => void }) {
+export function DigestScreen({ g, onRestart, restartLabel = "New sweep" }: { g: Game; onRestart: () => void; restartLabel?: string }) {
   const d = useMemo(() => buildDigest(src, g), [g]);
   const md = useMemo(() => toMarkdown(d), [d]);
   const [open, setOpen] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export function DigestScreen({ g, onRestart }: { g: Game; onRestart: () => void 
         </div>
       </div>
       <div className="foot" style={{ gap: 12 }}>
-        <button className="btn" onClick={onRestart}>New sweep</button>
+        <button className="btn" onClick={onRestart}>{restartLabel}</button>
         <button className="btn" onClick={() => { const c = navigator.clipboard; if (!c) return setCopied("failed"); c.writeText(md).then(() => setCopied("yes"), () => setCopied("failed")); }}><Svg inline html={lineIcon("copy", 18)} />{copied === "yes" ? "Copied" : copied === "failed" ? "Copy failed: use Download" : "Copy markdown"}</button>
         <button className="btn primary" onClick={download}><Svg inline html={lineIcon("down", 18)} />Download markdown</button>
       </div>

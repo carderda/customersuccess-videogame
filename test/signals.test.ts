@@ -26,11 +26,11 @@ describe("map signals", () => {
       "kestrel-bay": "6 soon", "harlow-grove": "10 soon", "banksia-heights": "20", "wattle-creek": "16", "north-point": "30", "red-gum": "unknown",
     };
     for (const a of src.listAccounts()) {
-      const r = renewalOf(a);
+      const r = renewalOf(src, a, 7);
       expect(r.weeks === undefined ? "unknown" : `${r.weeks}${r.soon ? " soon" : ""}`, a.id).toBe(want[a.id]);
     }
-    expect(renewalOf(src.listAccounts().find((a) => a.id === "red-gum")!).label).toBe("RENEWAL DATE ?");
-    expect(renewalOf(src.listAccounts().find((a) => a.id === "kestrel-bay")!).label).toBe("RENEWS IN 6 WK");
+    expect(renewalOf(src, src.listAccounts().find((a) => a.id === "red-gum")!, 7).label).toBe("RENEWAL DATE ?");
+    expect(renewalOf(src, src.listAccounts().find((a) => a.id === "kestrel-bay")!, 7).label).toBe("RENEWS IN 6 WK");
   });
 
   it("[P2-M3-02] mailboxes and speech tabs come only from events on file", () => {

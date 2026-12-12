@@ -304,8 +304,8 @@ const askAiShare = (src: Source, teacherId: string) => {
 export const termPatterns: readonly TermPattern[] = [
   {
     id: "essays-off-near-renewal",
-    claim: "Teachers at schools renewing within 10 weeks kept essays off the platform for the first 5 weeks",
-    inGroup: (src, id) => role(src, id) === "teacher" && (account(src, id)?.renewalInWeeks ?? 99) <= 10,
+    claim: "Teachers at schools renewing by the end of February kept essays off the platform for the first 5 weeks",
+    inGroup: (src, id) => role(src, id) === "teacher" && (account(src, id)?.renewsOn ?? "9999") <= "2027-02-28",
     holds: (items) => {
       const e = modes(items, "essays").filter((m) => m.week <= 5);
       return e.length > 0 && e.every((m) => m.mode === "off");

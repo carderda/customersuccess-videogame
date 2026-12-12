@@ -15,8 +15,23 @@ export interface Account {
     readonly location: Location;
     readonly institutionType: InstitutionType;
   };
-  /** Weeks until renewal, when known. */
-  readonly renewalInWeeks?: number;
+  /** Renewal date (ISO, a Monday), when known. Weeks to renewal are counted from the week being viewed. */
+  readonly renewsOn?: string;
+  /** What the contract record says (P2-M4-03). Missing people are gaps, never guesses. */
+  readonly contract?: Contract;
+}
+
+export interface Contract {
+  /** Teacher seats bought. */
+  readonly seats: number;
+  /** Contract value per year, US dollars. */
+  readonly valueUsd: number;
+  /** The person inside the school who pushes for the platform. */
+  readonly championId?: string;
+  /** The person who signs the renewal. */
+  readonly signerId?: string;
+  /** Another department or a sister school showing interest. */
+  readonly expansion?: string;
 }
 
 export interface Person {

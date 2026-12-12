@@ -1,0 +1,64 @@
+// spec: P2-M4-02 — the weeks scrubber above the map: played weeks are locked, missed weeks are caught up or skipped, future weeks are shut.
+import { useState } from "react";
+import { offeredWeeks, type WeekLog } from "../engine/weeks";
+import { src } from "./world";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayOf = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+
+export function WeekBar({ log, current, started, onChoose }: {
+  log: WeekLog;
+  /** the newest released week (from today's date) */
+  current: number;
+  /** something has been played in the open week, so it can't be swapped */
+  started: boolean;
+  onChoose: (week: number) => void;
+}) {
+  const term = src.getTerm();
+  const offered = offeredWeeks(log, current);
+  const [confirm, setConfirm] = useState<number | null>(null);
+  const firstMissed = offered[0];
+  const next = term.weeks.find((w) => w.n === current + 1);
+  return (
+    <section className="weeks" aria-label="Weeks of the term">
+      <div className="legend lbl">[{term.name} · week {log.playing ?? current} of {term.weeks.length}]</div>
+      <ol className="wkrow">
+        {term.weeks.map((w) => {
+          const done = log.done[w.n];
+          const state = done ?? (w.n === log.playing ? "playing" : w.n > current ? "future" : offered.includes(w.n) ? "open" : "future");
+          const canPick = state === "open" && !started;
+          const why =
+            state === "played" ? "played: locked" :
+            state === "skipped" ? "skipped: stays skipped" :
+            state === "playing" ? (started ? "playing now" : "playing now · nothing played yet") :
+            state === "future" ? `opens Mon ${dayOf(w.start)}` :
+            started ? `finish week ${log.playing} first` : firstMissed !== undefined && w.n > firstMissed ? `skip ahead to week ${w.n}` : `play week ${w.n}`;
+          return (
+            <li key={w.n} className={`wk ${state}`} data-week={w.n} data-state={state}>
+              {w.n === 9 && <span className="brk" aria-hidden="true">winter break</span>}
+              <button type="button" disabled={!canPick} aria-label={`Week ${w.n}, ${dayOf(w.start)}: ${why}`} title={why} onClick={() => setConfirm(w.n)}>
+                <b>W{w.n}</b>
+                <small>{dayOf(w.start)}</small>
+                <i>{state === "played" ? "✓ played" : state === "skipped" ? "skipped" : state === "playing" ? "playing" : state === "open" ? "open" : "—"}</i>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {confirm !== null && (() => {
+        const skipping = log.playing !== undefined && confirm > log.playing;
+        const from = log.playing ?? confirm, to = confirm - 1;
+        return (
+          <div className="wkconfirm" role="dialog" aria-label="Change week">
+            <p>{skipping ? `Skip ${from === to ? `week ${from}` : `weeks ${from}–${to}`} and play week ${confirm}? Skipped weeks stay skipped.` : `Play week ${confirm}?`}</p>
+            <button className="btn primary" onClick={() => { onChoose(confirm); setConfirm(null); }}>{skipping ? "Skip ahead" : "Play it"}</button>
+            <button className="btn" onClick={() => setConfirm(null)}>Cancel</button>
+          </div>
+        );
+      })()}
+      {log.playing === undefined && current >= 1 && (
+        <p className="note" role="status">You're caught up. {next ? `Week ${next.n} opens Mon ${dayOf(next.start)}.` : "The term is over."}</p>
+      )}
+    </section>
+  );
+}

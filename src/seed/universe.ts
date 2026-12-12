@@ -12,12 +12,12 @@ import type { Account, Confidence, Event, Fact, Person, SchoolClass } from "../d
  */
 
 export const accounts: Account[] = [
-  { id: "kestrel-bay", name: "Kestrel Bay College", attributes: { risk: "high", location: "metro", institutionType: "traditional" }, renewalInWeeks: 6 },
-  { id: "harlow-grove", name: "Harlow Grove Public School", attributes: { risk: "high", location: "regional", institutionType: "traditional" }, renewalInWeeks: 10 },
-  { id: "banksia-heights", name: "Banksia Heights High", attributes: { risk: "medium", location: "metro", institutionType: "traditional" }, renewalInWeeks: 20 },
-  { id: "wattle-creek", name: "Wattle Creek Virtual Academy", attributes: { risk: "medium", location: "remote", institutionType: "distance-ed" }, renewalInWeeks: 16 },
-  { id: "north-point", name: "North Point Tutoring", attributes: { risk: "low", location: "metro", institutionType: "tutoring" }, renewalInWeeks: 30 },
-  { id: "red-gum", name: "Red Gum Learning Center", attributes: { risk: "low", location: "regional", institutionType: "tutoring" } },
+  { id: "kestrel-bay", name: "Kestrel Bay College", attributes: { risk: "high", location: "metro", institutionType: "traditional" }, renewsOn: "2027-01-18", contract: { seats: 5, valueUsd: 18000, signerId: "hale" } },
+  { id: "harlow-grove", name: "Harlow Grove Public School", attributes: { risk: "high", location: "regional", institutionType: "traditional" }, renewsOn: "2027-02-15", contract: { seats: 4, valueUsd: 9500, championId: "marco", signerId: "june" } },
+  { id: "banksia-heights", name: "Banksia Heights High", attributes: { risk: "medium", location: "metro", institutionType: "traditional" }, renewsOn: "2027-04-26", contract: { seats: 6, valueUsd: 22000, championId: "kofi", signerId: "ruth", expansion: "the science department asked for a demo" } },
+  { id: "wattle-creek", name: "Wattle Creek Virtual Academy", attributes: { risk: "medium", location: "remote", institutionType: "distance-ed" }, renewsOn: "2027-03-29", contract: { seats: 3, valueUsd: 7200, championId: "mae", signerId: "dev", expansion: "a sister virtual school in the same district" } },
+  { id: "north-point", name: "North Point Tutoring", attributes: { risk: "low", location: "metro", institutionType: "tutoring" }, renewsOn: "2027-07-05", contract: { seats: 2, valueUsd: 4800, championId: "arlo", expansion: "a second center opening in spring" } },
+  { id: "red-gum", name: "Red Gum Learning Center", attributes: { risk: "low", location: "regional", institutionType: "tutoring" }, contract: { seats: 3, valueUsd: 3600, championId: "gus" } },
 ];
 
 const P = (id: string, name: string, role: Person["role"], accountId: string): Person => ({ id, name, role, accountId });
