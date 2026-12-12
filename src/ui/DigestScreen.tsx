@@ -18,13 +18,15 @@ export function DigestScreen({ g, onRestart }: { g: Game; onRestart: () => void 
   const d = useMemo(() => buildDigest(src, g), [g]);
   const md = useMemo(() => toMarkdown(d), [d]);
   const [open, setOpen] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
     a.download = `sweep-digest-${d.lens.toLowerCase().replace(/\s+/g, "-")}.md`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    // revoking straight after click can cancel the download in some browsers
+    const href = a.href;
+    setTimeout(() => URL.revokeObjectURL(href), 30_000);
   };
 
   return (
@@ -90,7 +92,7 @@ export function DigestScreen({ g, onRestart }: { g: Game; onRestart: () => void 
       </div>
       <div className="foot" style={{ gap: 12 }}>
         <button className="btn" onClick={onRestart}>New sweep</button>
-        <button className="btn" onClick={() => navigator.clipboard?.writeText(md).then(() => setCopied(true))}><Svg inline html={lineIcon("copy", 18)} />{copied ? "Copied" : "Copy markdown"}</button>
+        <button className="btn" onClick={() => { const c = navigator.clipboard; if (!c) return setCopied("failed"); c.writeText(md).then(() => setCopied("yes"), () => setCopied("failed")); }}><Svg inline html={lineIcon("copy", 18)} />{copied === "yes" ? "Copied" : copied === "failed" ? "Copy failed: use Download" : "Copy markdown"}</button>
         <button className="btn primary" onClick={download}><Svg inline html={lineIcon("down", 18)} />Download markdown</button>
       </div>
     </section>

@@ -35,7 +35,7 @@ export function ChapterPage({ g, update, index, onBack }: { g: Game; update: (fn
   function panel(id: string, slot: 0 | 1 | 2) {
     const day = dayOf(g, id);
     const mid = day?.path[slot];
-    if (!day || !mid) return <div key={slot} className="pc blank">{day ? "…" : "not visited"}</div>;
+    if (!day || !mid) return <div key={slot} className={`pc blank${day || slot > 0 ? " extra" : ""}`}>{day ? "…" : "not visited"}</div>;
     const m = momentById(mid)!;
     const p = person(id);
     const isNow = g.active?.personId === id && g.active.current === mid;

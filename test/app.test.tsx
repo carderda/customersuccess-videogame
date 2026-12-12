@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { App } from "../src/App";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App, ErrorBoundary } from "../src/App";
 
+// every test starts a fresh run: the game is saved to localStorage and the screen to the URL hash
+beforeEach(() => { localStorage.clear(); history.replaceState(null, "", "/"); });
 afterEach(cleanup);
 // Newer Chrome returns a Promise from scrollTo; an effect must not return it.
 window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
@@ -309,4 +311,119 @@ describe("show, don't say", () => {
     expect(trail.querySelector(".not")!.getAttribute("title")).toBe("Chat in the staffroom");
     expect(trail.textContent).toContain("now");
   });
+});
+
+describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas", () => {
+  /** Steps into the first person and plays to their last choice, leaving it unclicked. */
+  function toLastChoice() {
+    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
+    for (let i = 0; i < 2; i++) {
+      act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
+      act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!));
+    }
+    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
+  }
+
+  it("[P2-M2-04] two quick Step in clicks start the day once instead of blanking the page", () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    const step = document.querySelector<HTMLButtonElement>(".who button")!;
+    act(() => { fireEvent.click(step); fireEvent.click(step); });
+    expect(document.querySelector(".gut")).not.toBeNull();
+    expect(document.querySelectorAll(".pc.now")).toHaveLength(1);
+  });
+
+  it("[P2-M2-04] two quick clicks on the last choice finish the day once instead of blanking the page", () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    toLastChoice();
+    const last = [...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!;
+    act(() => { fireEvent.click(last); fireEvent.click(last); });
+    expect(document.querySelector(".gut")).toBeNull();
+    expect(screen.getByText(/1 \/ 4 here/)).toBeTruthy();
+  });
+
+  it("[P2-M2-04] an unexpected error shows a way to start again, not a blank page", () => {
+    const Boom = () => { throw new Error("boom"); };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ErrorBoundary><Boom /></ErrorBoundary>);
+    quiet.mockRestore();
+    expect(screen.getByRole("alert").textContent).toMatch(/went wrong/i);
+    expect(screen.getByRole("button", { name: /Start again/ })).toBeTruthy();
+  });
+
+  it("[P2-M2-04] rev 1: a reload restores the game and the school page you were on", () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    const progressBefore = screen.getByRole("progressbar").getAttribute("aria-valuenow");
+    expect(progressBefore).not.toBe("0");
+    cleanup(); // "reload": a fresh App reads what was saved
+    render(<App />);
+    expect(screen.getByText("[School · Kestrel Bay College]")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(progressBefore);
+    backToMap();
+    expect(document.querySelectorAll('.home [data-played="yes"]')).toHaveLength(4);
+  }, 20_000);
+
+  it("[P2-M2-04] rev 1: a saved game that fails to parse or is an older shape is ignored and cleared", () => {
+    for (const bad of ["{not json", JSON.stringify({ v: 0, game: {}, view: { kind: "map" } })]) {
+      localStorage.setItem("sweep-save", bad);
+      render(<App />);
+      expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
+      expect(localStorage.getItem("sweep-save") ?? "").not.toBe(bad);
+      cleanup();
+    }
+  });
+
+  it("[P2-M2-04] rev 1: browser Back from a school page returns to the map", async () => {
+    render(<App />);
+    openSchool(/^Red Gum Learning Centre:/);
+    expect(location.hash).toMatch(/^#school\//);
+    act(() => history.back());
+    await waitFor(() => expect(document.querySelector(".map")).not.toBeNull());
+    expect(location.hash).toBe("");
+  });
+
+  it("[P2-M1-05] every bubble on a phone has a hit area of at least 44 by 44", () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
+    const bubs = document.querySelectorAll(".pc.now [data-bubble]");
+    expect(bubs.length).toBeGreaterThan(0);
+    for (const b of bubs) {
+      const hit = b.querySelector('rect[data-hit]')!;
+      expect(hit, "a transparent hit rect").not.toBeNull();
+      expect(hit.getAttribute("fill")).toBe("transparent");
+      expect(Number(hit.getAttribute("width"))).toBeGreaterThanOrEqual(44);
+      expect(Number(hit.getAttribute("height"))).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("[P2-M1-07] copy without clipboard permission says so; the download link is revoked later, not at once", async () => {
+    render(<App />);
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    backToMap();
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
+    act(() => fireEvent.click(screen.getByText("Submit")));
+    act(() => fireEvent.click(screen.getByText(/See the digest/)));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("denied")) } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Copy markdown/ })));
+    expect(await screen.findByText("Copy failed: use Download")).toBeTruthy();
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: revoke });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /Download markdown/ }));
+      expect(revoke).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60_000);
+      expect(revoke).toHaveBeenCalledWith("blob:test");
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  }, 20_000);
 });
