@@ -52,7 +52,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
   const [lit, setLit] = useState<string | null>(null);
   // on a narrow screen the ledger is a sheet over the bottom of the screen: bring a lit home into the part above it
   useEffect(() => {
-    if (!lit || window.innerWidth >= 1100) return;
+    if (!lit || window.innerWidth > 760) return;
     const el = document.querySelector<SVGGElement>(`.home[data-person="${lit}"]`);
     el?.scrollIntoView?.({ block: "start", inline: "center", behavior: "smooth" });
   }, [lit]);
