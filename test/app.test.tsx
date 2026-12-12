@@ -618,3 +618,13 @@ describe("M4 PR 2 review fixes", () => {
     expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
   });
 });
+
+describe("[P2-M4-07] ledger pops up over the whole map", () => {
+  it("[P2-M4-07] a school opens its ledger; a click elsewhere on the map closes it", () => {
+    render(<App />);
+    openLedger(/^Kestrel Bay College:/);
+    expect(document.querySelector(".ledger-pop .ledger-panel")).toBeTruthy();
+    act(() => fireEvent.click(document.querySelector(".mapbox svg.map")!));
+    expect(document.querySelector(".ledger-panel")).toBeNull();
+  });
+});

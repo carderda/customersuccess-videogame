@@ -214,7 +214,7 @@ button:disabled{cursor:not-allowed}
 .strips .balloon small{font:11px "JetBrains Mono",monospace;color:#3a3c40}
 
 /* ---- M4: ledger beside the map (P2-M4-07) ---- */
-.mapwrap.withledger{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,560px);gap:14px;align-items:start}
+
 .ledger-panel{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:#fff;padding:10px;min-width:0}
 .ledger-panel .lhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .ledger-panel .lscroll{overflow-x:auto}
@@ -241,7 +241,7 @@ button:disabled{cursor:not-allowed}
 .ledger-panel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .home.lit .litring{animation:lit 1s ease-in-out infinite alternate}
 @keyframes lit{from{stroke-opacity:1}to{stroke-opacity:.45}}
-@media (max-width:760px){.mapwrap.withledger{grid-template-columns:1fr}}
+
 
 /* strips: phone */
 @media (max-width:700px){
@@ -271,8 +271,6 @@ button:disabled{cursor:not-allowed}
 .strips .renewline{margin:0;align-self:flex-start;border:2px solid var(--ink);padding:3px 8px;background:#fff}
 .strips .swipehint{display:none}
 @media (max-width:760px){
-  .mapwrap.withledger .ledger-panel{position:fixed;left:8px;right:8px;bottom:8px;max-height:52vh;overflow-y:auto;z-index:40;box-shadow:0 -4px 0 var(--ink),4px 4px 0 var(--ink)}
-  .mapwrap.withledger{padding-bottom:0}
   .home{scroll-margin-top:90px}
 }
 @media (max-width:700px){ .strips .swipehint{display:block;margin:0 0 6px} }
@@ -284,11 +282,17 @@ button:disabled{cursor:not-allowed}
   .ledger-panel .home-mark::after,.ledger-panel .nm::after,.ledger-panel .addnote::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 /* iPad (761–1100px): keep the ledger beside the map, in a narrower panel with compact columns */
-@media (min-width:761px) and (max-width:1100px){
-  .mapwrap.withledger{grid-template-columns:minmax(0,1fr) minmax(330px,380px);gap:10px}
+@media (max-width:1100px){
   .ledger-panel table.ledger{min-width:0}
   .ledger-panel col.cwho{width:104px}.ledger-panel col.cplayed{width:44px}.ledger-panel col.cnow{width:58px}.ledger-panel col.cskipped,.ledger-panel col.cahead{width:40px}
   .ledger-panel thead th{font-size:10px;padding:3px 0 5px}.ledger-panel thead th small{font-size:9px}
   .ledger-panel th.who b{font-size:11px}
   .ledger-panel th.who .home-mark{float:none;display:block;margin:0 0 3px}
 }
+
+/* ledger pops up over the map, on the half away from the school; the map keeps its full width */
+.mapwrap{position:relative}
+.ledger-pop{position:absolute;top:10px;width:min(560px,calc(50% - 10px));max-height:calc(100% - 20px);overflow-y:auto;z-index:30}
+.ledger-pop.on-right{right:10px}.ledger-pop.on-left{left:10px}
+.ledger-pop .ledger-panel{margin:0}
+@media (max-width:1100px){.ledger-pop{width:min(400px,calc(55% - 10px))}}

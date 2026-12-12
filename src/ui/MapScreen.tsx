@@ -49,12 +49,20 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
   const [tip, setTip] = useState<Tip>(null);
   // spec: P2-M4-07 — the school whose ledger is open beside the map, and the home its ⌂ lights
   const [ledgerOf, setLedgerOf] = useState<string | null>(null);
+  // the ledger pops up over the half of the map away from the school, so the school stays in sight
+  const [ledgerSide, setLedgerSide] = useState<"left" | "right">("right");
+  const openLedger = (id: string, el: Element) => {
+    const r = el.getBoundingClientRect(), box = boxRef.current?.getBoundingClientRect();
+    setLedgerSide(box && r.left + r.width / 2 > box.left + box.width / 2 ? "left" : "right");
+    setLedgerOf(id);
+  };
+  const closeLedger = () => { setLedgerOf(null); setLit(null); };
   const [lit, setLit] = useState<string | null>(null);
   // on a narrow screen the ledger is a sheet over the bottom of the screen: bring a lit home into the part above it
   useEffect(() => {
-    if (!lit || window.innerWidth > 760) return;
+    if (!lit) return;
     const el = document.querySelector<SVGGElement>(`.home[data-person="${lit}"]`);
-    el?.scrollIntoView?.({ block: "start", inline: "center", behavior: "smooth" });
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [lit]);
 
   // Play: a whole day in about 70 seconds, looping back to the morning.
@@ -151,7 +159,8 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
 
       <p className="note scrollhint" aria-hidden="true">← Swipe the map sideways: regional and remote schools are to the right →</p>
       <div className={`mapwrap${ledgerOf ? " withledger" : ""}`}>
-      <div className="mapbox" ref={boxRef} onMouseLeave={() => setTip(null)}>
+      {/* click anywhere on the map but a school: the ledger closes, so the next school is easy to reach */}
+      <div className="mapbox" ref={boxRef} onMouseLeave={() => setTip(null)} onClick={(e) => { if (ledgerOf && !(e.target as Element).closest?.(".sch")) closeLedger(); }}>
         <div className="mapin">
         <svg className="map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="Town map: schools and staff homes in metro, regional and remote areas" shapeRendering="crispEdges">
           <defs>
@@ -192,8 +201,8 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
                 aria-label={`${a.name}: ${w.lines.join(", ")}`}
                 aria-expanded={ledgerOf === s.id}
                 aria-controls={ledgerOf === s.id ? "ledger-panel" : undefined}
-                onClick={() => setLedgerOf(s.id)}
-                onKeyDown={key(() => setLedgerOf(s.id))}
+                onClick={(e) => openLedger(s.id, e.currentTarget)}
+                onKeyDown={(e) => { const el = e.currentTarget; key(() => openLedger(s.id, el))(e); }}
                 onMouseMove={show}
                 onFocus={show}
                 onBlur={() => setTip(null)}
@@ -303,6 +312,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
         </div>
       </div>
       {ledgerOf && (
+        <div className={`ledger-pop on-${ledgerSide}`}>
         <Ledger
           key={ledgerOf}
           accountId={ledgerOf}
@@ -313,8 +323,9 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
           onLight={setLit}
           lit={lit}
           onOpen={canOpen ? () => onOpen(ledgerOf) : undefined}
-          onClose={() => { setLedgerOf(null); setLit(null); }}
+          onClose={closeLedger}
         />
+        </div>
       )}
       </div>
 
