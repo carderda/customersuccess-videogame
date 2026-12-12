@@ -628,3 +628,25 @@ describe("[P2-M4-07] ledger pops up over the whole map", () => {
     expect(document.querySelector(".ledger-panel")).toBeNull();
   });
 });
+
+describe("M4 review round 2 fixes", () => {
+  it("[P2-M4-02] [P2-M4-07] a margin note starts the week: you can't skip past it and lose the note", () => {
+    render(<App />);
+    openLedger(/^Kestrel Bay College:/);
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Add a margin note for Dana/ })));
+    act(() => fireEvent.change(screen.getByLabelText(/Note on Dana/), { target: { value: "test-r2 keep me" } }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Save note" })));
+    expect((screen.getByRole("button", { name: /^Week 7,/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("[P2-M4-07] opening a ledger moves focus into it and hides the school's hover card; Escape closes it and refocuses the school", () => {
+    render(<App />);
+    const sign = screen.getByRole("button", { name: /^Kestrel Bay College:/ });
+    act(() => fireEvent.mouseMove(sign));
+    act(() => fireEvent.click(sign));
+    expect(document.activeElement?.closest(".ledger-panel")).toBeTruthy();
+    expect(document.querySelector(".mtip")).toBeNull();
+    act(() => fireEvent.keyDown(window, { key: "Escape" }));
+    expect(document.querySelector(".ledger-panel")).toBeNull();
+    expect(document.activeElement).toBe(sign);
+  });
+});

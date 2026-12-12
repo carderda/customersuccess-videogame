@@ -183,3 +183,23 @@ describe("[P2-M4-03] [P2-M4-04] a live week is read fairly (review fixes)", () =
 function at5for(s: Source) {
   return riskOf(s, "kestrel-bay", 5, LATER);
 }
+
+describe("[P2-M4-04] risk reads consistently week to week (review round 2)", () => {
+  const src = seedSource();
+  const R = { low: 0, medium: 1, high: 2 } as const;
+  it("[P2-M4-04] no school falls more than one level from one week to the next", () => {
+    for (const a of src.listAccounts())
+      for (let w = 2; w <= 10; w++) {
+        const before = riskOf(src, a.id, w - 1, LATER).level, now = riskOf(src, a.id, w, LATER);
+        expect(R[before] - R[now.level], `${a.id} w${w - 1}→w${w}`).toBeLessThanOrEqual(1);
+      }
+  });
+  it("[P2-M4-04] a low risk's reasons never argue for more risk: those are marked 'watch:'", () => {
+    const raising = /seats used|staff cool|signer is cool|renews in|ticket|usage down|no known signer|renewal date unknown|renewal due/;
+    for (const a of src.listAccounts())
+      for (let w = 1; w <= 10; w++) {
+        const r = riskOf(src, a.id, w, LATER);
+        if (r.level === "low") for (const why of r.reasons) if (raising.test(why)) expect(why, `${a.id} w${w}`).toMatch(/^watch: /);
+      }
+  });
+});

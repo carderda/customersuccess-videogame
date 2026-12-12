@@ -48,6 +48,8 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
   // on a narrow screen the ledger scrolls sideways: open it with this week's column in view
   const scroller = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  // move focus into the ledger when it opens, so keyboard and screen-reader users land on it, not 18 homes later
+  useEffect(() => { panelRef.current?.querySelector<HTMLElement>(".lhead")?.focus({ preventScroll: true }); }, []);
   const touch = useRef(false);
   const pointer = useRef<string | null>(null);
   useEffect(() => {
@@ -66,7 +68,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
 
   return (
     <aside className="ledger-panel" id="ledger-panel" aria-label={`${a.name} ledger`} ref={panelRef}>
-      <div className="lhead">
+      <div className="lhead" tabIndex={-1}>
         <b className="lbl">[{a.name} · ledger]</b>
         <button className="btn sm" aria-label="Close the ledger" onClick={onClose}>×</button>
       </div>
@@ -130,7 +132,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
       {writing && playing && (
         <div className="noteedit">
           <label className="lbl" htmlFor="note-text">Note on {staff.find((p) => p.id === writing)?.name.split(" ")[0]} · week {playing}</label>
-          <textarea id="note-text" autoFocus onKeyDown={(e) => e.key === "Escape" && setWriting(null)} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
+          <textarea id="note-text" autoFocus onKeyDown={(e) => { if (e.key === "Escape") { const who = writing; setWriting(null); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(`tr[data-person="${who}"] .addnote`)?.focus()); } }} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
           <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
             <button className="btn sm" onClick={() => setWriting(null)}>Cancel</button>
             <button className="btn sm primary" disabled={!draft.trim()} onClick={save}>Save note</button>
