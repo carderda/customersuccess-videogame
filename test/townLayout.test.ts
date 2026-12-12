@@ -26,6 +26,8 @@ function withNewSchools(base: Source): Source {
     listClasses: () => base.listClasses(),
     getProfile: (id) => base.getProfile(id) ?? (people.find((p) => p.id === id) ? { person: people.find((p) => p.id === id)!, facts: [] } : undefined),
     listEvents: (id) => base.listEvents(id),
+    getTerm: () => base.getTerm(),
+    listWeekItems: (id) => base.listWeekItems(id),
   };
 }
 
@@ -131,6 +133,8 @@ function crowdedRemote(base: Source, n: number): Source {
     listClasses: () => base.listClasses(),
     getProfile: (id) => base.getProfile(id) ?? (people.find((p) => p.id === id) ? { person: people.find((p) => p.id === id)!, facts: [] } : undefined),
     listEvents: (id) => base.listEvents(id),
+    getTerm: () => base.getTerm(),
+    listWeekItems: (id) => base.listWeekItems(id),
   };
 }
 

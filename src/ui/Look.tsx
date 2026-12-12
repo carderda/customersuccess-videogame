@@ -66,8 +66,8 @@ export function ChoiceTrail({ trail, name }: { trail: readonly TrailStep[]; name
 }
 
 /** Weeks to renewal, with what the player has found at this school so far. Information, not a score. */
-export function RenewalTrack({ a, signals }: { a: Account; signals: { worries: number; gaps: number } }) {
-  const w = a.renewalInWeeks;
+export function RenewalTrack({ a, weeks, signals }: { a: Account; weeks: number | undefined; signals: { worries: number; gaps: number } }) {
+  const w = weeks;
   return (
     <div className="trk" data-account={a.id}>
       <span className="cr"><Svg inline html={crestFor(a)} /></span>

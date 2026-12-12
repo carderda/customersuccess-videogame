@@ -1,7 +1,7 @@
 // spec: P2-M1-07
 import type { Source } from "../domain/source";
 import type { Risk } from "../domain/types";
-import type { Game } from "./game";
+import { riskFor, type Game } from "./game";
 import { keptProposals, type Noticing, type Proposal } from "./noticing";
 import { clockLabel } from "./town";
 import { chapterLabel, LENS_LABEL } from "./sweep";
@@ -73,7 +73,7 @@ export function buildDigest(src: Source, g: Game): Digest {
   const people = src.listPeople();
   const person = (id: string) => people.find((p) => p.id === id)!;
   const first = (id: string) => (/^(Mr|Ms|Mrs|Dr) /.test(person(id).name) ? person(id).name : person(id).name.split(" ")[0]!);
-  const riskOf = (id: string) => RISK_WEIGHT[src.listAccounts().find((a) => a.id === person(id).accountId)!.attributes.risk];
+  const riskOf = (id: string) => RISK_WEIGHT[riskFor(src, g, person(id).accountId).level];
 
   const insights: Insight[] = [];
   const actions: Action[] = [];

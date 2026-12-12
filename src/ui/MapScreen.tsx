@@ -1,7 +1,8 @@
 // spec: P2-M2-01, P2-M2-02, P2-M2-03, P2-M2-04, P2-M2-05
 // The living town: the hub of the town sweep. A clock you drag or play, every school and staff home, and the pins you leave.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { addPin, canFinish, type Game } from "../engine/game";
+import { addPin, canFinish, riskFor, type Game } from "../engine/game";
+import { factLines } from "./SchoolFacts";
 import { progress } from "../engine/sweep";
 import { clockLabel, commuteAt, DAY_END, DAY_START, lateEvidence, nightAt, residentOf, statusAt, type Status } from "../engine/town";
 import { bodyOf, icon, lineIcon, sprite } from "./art";
@@ -84,13 +85,27 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
     lines.push(account(p.accountId).name + (played(personId) ? " · played ✓" : ""));
     return { title: `${p.name} · ${p.role}`, lines };
   };
+  // spec: P2-M4-04 — fire, smoke, the Risk label and the hover all read the week's worked-out risk
+  // Worked out once per week and hour, not on every clock-drag frame: the data only changes as time releases it.
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const weekRead = useMemo(
+    () => Object.fromEntries(src.listAccounts().map((a) => [a.id, { risk: riskFor(src, g, a.id), facts: factLines(a.id, g.week ?? 1) }])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [g.week, hour],
+  );
+  const riskOf = (aid: string) => weekRead[aid]!.risk;
+  const week = g.week ?? 1;
+  const renew = (a: ReturnType<typeof account>) => renewalOf(src, a, week);
   const schoolWords = (aid: string) => {
     const a = account(aid), staff = staffCount(aid), done = staff.filter((h) => played(h.personId)).length;
     return {
       title: a.name,
       lines: [
-        `${a.attributes.location} · ${TYPE_WORD[a.attributes.institutionType].toLowerCase()} · ${RISK_WORD[a.attributes.risk]}`,
-        a.renewalInWeeks === undefined ? "renewal date not on file" : `renews in ${a.renewalInWeeks} weeks`,
+        `${a.attributes.location} · ${TYPE_WORD[a.attributes.institutionType].toLowerCase()} · ${RISK_WORD[riskOf(aid).level]}`,
+        ...(riskOf(aid).reasons.length ? [`why: ${riskOf(aid).reasons.join(" · ")}`] : []),
+        // the renewal line is left out when it is already one of the reasons
+        ...(riskOf(aid).reasons.some((r) => r.startsWith("renew")) ? [] : [renew(a).weeks === undefined ? "renewal date not on file" : `renews in ${renew(a).weeks} weeks`]),
+        ...weekRead[aid]!.facts,
         `${done} of ${staff.length} staff played · open the page →`,
       ],
     };
@@ -144,7 +159,8 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
           {town.schools.map((s) => {
             const a = account(s.id);
             const lines = wrapName(a.name);
-            const tag = label === "risk" ? RISK_WORD[a.attributes.risk].toUpperCase() : label === "type" ? TYPE_WORD[a.attributes.institutionType].toUpperCase() : null;
+            const risk = riskOf(a.id).level;
+            const tag = label === "risk" ? RISK_WORD[risk].toUpperCase() : label === "type" ? TYPE_WORD[a.attributes.institutionType].toUpperCase() : null;
             const staff = staffCount(s.id), done = staff.filter((h) => played(h.personId)).length;
             const w = schoolWords(s.id);
             const show = () => setTip({ kind: "school", id: s.id, x: s.x, y: s.y - 50, below: s.y + 86 });
@@ -152,7 +168,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
               <g
                 key={s.id}
                 className="sch"
-                data-risk={a.attributes.risk}
+                data-risk={risk}
                 transform={`translate(${s.x - 51} ${s.y - 35})`}
                 role="button"
                 tabIndex={0}
@@ -165,13 +181,13 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
               >
                 <rect className="frame" x={-3} y={-3} width={108} height={76} fill="#fff" stroke="#14161a" strokeWidth={2} />
                 <g style={{ filter: `brightness(${1 - night * 0.6})` }} dangerouslySetInnerHTML={{ __html: facades[a.id]! }} />
-                {a.attributes.risk === "high" && <g transform="translate(78 -37)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(4) }} /></g>}
-                {a.attributes.risk === "medium" && <g transform="translate(78 -58)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
+                {risk === "high" && <g transform="translate(78 -37)"><g className="fire" data-signal="fire" dangerouslySetInnerHTML={{ __html: fireSvg(4) }} /></g>}
+                {risk === "medium" && <g transform="translate(78 -58)"><g className="smoke" data-signal="smoke" dangerouslySetInnerHTML={{ __html: smokeSvg() }} /></g>}
                 <rect x={-3} y={75} width={108} height={6 + lines.length * 12 + 15} fill="#fff" stroke="#14161a" strokeWidth={1.5} />
                 {lines.map((ln, k) => <text key={k} x={51} y={88 + k * 12} textAnchor="middle" className="sign">{ln}</text>)}
                 {(() => {
                   // spec: P2-M3-01
-                  const y0 = 81 + lines.length * 12, r = renewalOf(a);
+                  const y0 = 81 + lines.length * 12, r = renew(a);
                   return (
                     <g className="renew" data-weeks={r.weeks ?? "unknown"} data-soon={r.soon ? "yes" : "no"}>
                       <line x1={-3} y1={y0} x2={105} y2={y0} stroke="#14161a" strokeWidth={1} strokeDasharray="2 2" />
@@ -182,7 +198,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
                 })()}
                 {tag && (
                   <g className="tag" data-tag={tag}>
-                    <rect x={6} y={-20} width={70} height={15} fill={a.attributes.risk === "high" && label === "risk" ? "#e8590c" : "#14161a"} />
+                    <rect x={6} y={-20} width={70} height={15} fill={risk === "high" && label === "risk" ? "#e8590c" : "#14161a"} />
                     <text x={41} y={-9} textAnchor="middle" className="tagt">{tag}</text>
                   </g>
                 )}

@@ -15,8 +15,23 @@ export interface Account {
     readonly location: Location;
     readonly institutionType: InstitutionType;
   };
-  /** Weeks until renewal, when known. */
-  readonly renewalInWeeks?: number;
+  /** Renewal date (ISO, a Monday), when known. Weeks to renewal are counted from the week being viewed. */
+  readonly renewsOn?: string;
+  /** What the contract record says (P2-M4-03). Missing people are gaps, never guesses. */
+  readonly contract?: Contract;
+}
+
+export interface Contract {
+  /** Teacher seats bought. */
+  readonly seats: number;
+  /** Contract value per year, US dollars. */
+  readonly valueUsd: number;
+  /** The person inside the school who pushes for the platform. */
+  readonly championId?: string;
+  /** The person who signs the renewal. */
+  readonly signerId?: string;
+  /** Another department or a sister school showing interest. */
+  readonly expansion?: string;
 }
 
 export interface Person {
@@ -60,4 +75,45 @@ export interface Event {
   /** ISO date-time. */
   readonly at: string;
   readonly detail: string;
+}
+
+// ---------- M4 weekly town: the term ----------
+
+/** Teaching work for teachers; usage-review and pd-planning are admin work. */
+export type TaskType = "essays" | "quizzes" | "feedback" | "reports" | "lesson-prep" | "usage-review" | "pd-planning";
+/** On the platform with AI, on the platform by hand, or off the platform. */
+export type TaskMode = "ai" | "by-hand" | "off";
+export type Warmth = "cool" | "mixed" | "warm";
+
+export interface TermWeek {
+  /** 1-based week of the term. */
+  readonly n: number;
+  /** Monday, ISO date. */
+  readonly start: string;
+  /** School days this week (Mon onwards). Thanksgiving week has 2. */
+  readonly schoolDays: number;
+  readonly note?: string;
+}
+
+/** The scripted term the town runs through, pinned to the real calendar. */
+export interface Term {
+  readonly name: string;
+  /** First day of the school year, ISO date (US calendar). */
+  readonly schoolYearStart: string;
+  readonly weeks: readonly TermWeek[];
+}
+
+/** One dated thing in a person's week. Released once its time has passed. */
+export interface WeekItem {
+  readonly id: string;
+  readonly personId: string;
+  readonly week: number;
+  /** ISO date-time. */
+  readonly at: string;
+  readonly kind: "task" | "words" | "survey" | "quiet";
+  readonly task?: { readonly type: TaskType; readonly mode: TaskMode };
+  readonly words?: { readonly channel: "ticket" | "email" | "call" | "chat"; readonly text: string };
+  readonly survey?: { readonly score: number; readonly comment: string };
+  /** A quiet week is a signal too: no logins at all, or the same use as last week. */
+  readonly quiet?: "no-logins" | "same-as-last";
 }

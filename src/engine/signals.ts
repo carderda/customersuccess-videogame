@@ -4,20 +4,22 @@ import { bubbles, type BubbleKind } from "./bubbles";
 import type { Game } from "./game";
 import type { Source } from "../domain/source";
 import type { Account, Event } from "../domain/types";
+import { weeksToRenewal } from "./school";
 
 /** Renewal within this many weeks is flagged on the sign. */
 export const RENEWAL_SOON_WEEKS = 10;
 
 // spec: P2-M3-01
-export function renewalOf(a: Account): { weeks?: number; soon: boolean; label: string } {
-  const weeks = a.renewalInWeeks;
+// spec: P2-M4-03 — counted from the week being played
+export function renewalOf(src: Source, a: Account, week: number): { weeks?: number; soon: boolean; label: string } {
+  const weeks = weeksToRenewal(src, a, week);
   if (weeks === undefined) return { soon: false, label: "RENEWAL DATE ?" };
-  return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: `RENEWS IN ${weeks} WK` };
+  return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: weeks <= 0 ? "RENEWAL DUE" : `RENEWS IN ${weeks} WK` };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-11-20T22:05:00" → "20 Nov", read straight from the date on file (no time zone shift). */
-const dayOf = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+/** "2026-11-20T22:05:00" → "Nov 20" (US style), read straight from the date on file (no time zone shift). */
+const dayOf = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 
 // spec: P2-M3-02
 /** Contact on file for a person: their latest support ticket and latest renewal call or email, with one hover line each. */

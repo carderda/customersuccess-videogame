@@ -26,11 +26,11 @@ describe("map signals", () => {
       "kestrel-bay": "6 soon", "harlow-grove": "10 soon", "banksia-heights": "20", "wattle-creek": "16", "north-point": "30", "red-gum": "unknown",
     };
     for (const a of src.listAccounts()) {
-      const r = renewalOf(a);
+      const r = renewalOf(src, a, 7);
       expect(r.weeks === undefined ? "unknown" : `${r.weeks}${r.soon ? " soon" : ""}`, a.id).toBe(want[a.id]);
     }
-    expect(renewalOf(src.listAccounts().find((a) => a.id === "red-gum")!).label).toBe("RENEWAL DATE ?");
-    expect(renewalOf(src.listAccounts().find((a) => a.id === "kestrel-bay")!).label).toBe("RENEWS IN 6 WK");
+    expect(renewalOf(src, src.listAccounts().find((a) => a.id === "red-gum")!, 7).label).toBe("RENEWAL DATE ?");
+    expect(renewalOf(src, src.listAccounts().find((a) => a.id === "kestrel-bay")!, 7).label).toBe("RENEWS IN 6 WK");
   });
 
   it("[P2-M3-02] mailboxes and speech tabs come only from events on file", () => {
@@ -40,9 +40,9 @@ describe("map signals", () => {
     // read by hand from the seed's events
     expect(tickets).toEqual(["ines", "priya"]);
     expect(talks).toEqual(["hale", "hamish", "ruth"]);
-    expect(contactOf(src, "ines").lines).toEqual(["support ticket · 20 Nov: upload failed on home internet"]);
-    expect(contactOf(src, "ruth").lines).toEqual(["email · 15 Nov: parents asking about AI use"]);
-    expect(contactOf(src, "hale").lines).toEqual(["renewal call · 12 Nov: asked about next year's budget"]);
+    expect(contactOf(src, "ines").lines).toEqual(["support ticket · Nov 20: upload failed on home internet"]);
+    expect(contactOf(src, "ruth").lines).toEqual(["email · Nov 15: parents asking about AI use"]);
+    expect(contactOf(src, "hale").lines).toEqual(["renewal call · Nov 12: asked about next year's budget"]);
     expect(contactOf(src, "dana")).toEqual({ lines: [] }); // a login is not a contact mark
   });
 

@@ -147,3 +147,33 @@ button:disabled{cursor:not-allowed}
 .unv{margin-top:14px;border-top:2px dashed var(--grey);padding-top:10px}
 .pgroup{margin-bottom:10px}
 @media (max-width:860px){.tfoot{grid-template-columns:1fr}.tkey ul{grid-template-columns:1fr}.mapin{min-width:880px}.scrollhint{display:block}.tdone .bar{order:0;flex-basis:auto}}
+
+/* ---- M4: weeks bar (P2-M4-02) ---- */
+.weeks{position:relative;border:2px solid var(--ink);background:#fff;box-shadow:6px 6px 0 var(--ink);margin:0 0 32px;padding:22px 14px 12px}
+.wkrow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.wk{position:relative;min-width:0}
+.wk button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 7px;border:2px solid var(--ink);background:#fff;font-family:"JetBrains Mono",monospace;text-align:left;cursor:pointer;color:var(--ink)}
+.wk button b{font-size:13px}.wk button small{font-size:10px;color:var(--soft)}.wk button i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.wk.open button{box-shadow:3px 3px 0 var(--ink)}
+.wk.open button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.wk.playing button{background:#e8590c;border-color:var(--ink);color:#fff;box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.wk.playing button small{color:#fff}
+.wk.played button{background:var(--ink);color:#fff}.wk.played button small{color:#cfcbb8}
+.wk.skipped button{border-style:dashed;border-color:var(--grey);color:var(--grey);background:#f7f6f0}
+.wk.skipped button b{text-decoration:line-through}
+.wk.future button{border-color:#cfcbb8;color:var(--grey);background:repeating-linear-gradient(135deg,#fff 0 5px,#f1efe6 5px 10px)}
+.wk button:disabled{cursor:default}
+.wk .brk{position:absolute;left:-6px;top:-17px;font:700 9px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.wk:has(.brk)::before{content:"";position:absolute;left:-5px;top:-4px;bottom:-4px;border-left:2px dotted var(--soft)}
+.wkconfirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 2px;padding:10px 12px;border:2px solid var(--ink);background:#fff7f0}
+.wkconfirm p{margin:0;flex:1 1 240px}
+/* ---- M4: school facts (P2-M4-03) ---- */
+.facts{border:2px solid var(--ink);background:#fff;padding:10px 12px;margin:10px 0;box-shadow:3px 3px 0 var(--ink)}
+.facts ul{margin:6px 0 0;padding-left:18px}.facts li{margin:2px 0}
+.facts li[data-risk=high]{font-weight:700;color:#c2410c}.facts li[data-risk=medium]{font-weight:700}
+@media (max-width:700px){
+  .weeks{padding:22px 8px 10px}
+  .wkrow{display:flex;overflow-x:auto;gap:6px;padding:2px 4px 8px 2px;scroll-snap-type:x mandatory}
+  .wk{flex:0 0 74px;scroll-snap-align:start}
+  .wk .brk{top:-15px}
+}
