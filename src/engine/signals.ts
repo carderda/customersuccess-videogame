@@ -38,6 +38,18 @@ export const FOUND_ORDER: readonly BubbleKind[] = ["worry", "time", "gap", "ai",
 
 /** The kinds of bubble the player popped at a person whose day is played: at most three, in FOUND_ORDER. Empty before they are played. */
 export function foundAt(src: Source, g: Game, personId: string): BubbleKind[] {
+  // M4 strips: what the player read there, by the tone of each line they tapped
+  if (g.week) {
+    if (!g.sweep.visited.has(personId)) return [];
+    const TONE_KIND = { cool: "worry", mixed: "trust", warm: "pride" } as const;
+    const kinds = new Set<BubbleKind>();
+    for (const i of src.listWeekItems(personId)) {
+      if (!g.popped.includes(`${personId}|${i.id}`)) continue;
+      if (i.kind === "words") kinds.add(TONE_KIND[i.words!.tone]);
+      if (i.kind === "survey") kinds.add(i.survey!.score <= 4 ? "worry" : i.survey!.score <= 6 ? "trust" : "pride");
+    }
+    return FOUND_ORDER.filter((k) => kinds.has(k)).slice(0, 3);
+  }
   const day = g.days[personId];
   if (!day) return [];
   const kinds = new Set<BubbleKind>();

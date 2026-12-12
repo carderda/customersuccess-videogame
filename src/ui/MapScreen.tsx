@@ -1,7 +1,10 @@
-// spec: P2-M2-01, P2-M2-02, P2-M2-03, P2-M2-04, P2-M2-05
-// The living town: the hub of the town sweep. A clock you drag or play, every school and staff home, and the pins you leave.
+// spec: P2-M2-01, P2-M2-02, P2-M2-03, P2-M2-04, P2-M4-07
+// The living town: the hub of the town sweep. A clock you drag or play, every school and staff home; a school opens its ledger beside the map.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { addPin, canFinish, riskFor, type Game } from "../engine/game";
+import { canFinish, riskFor, type Game } from "../engine/game";
+import type { Notes } from "../engine/notes";
+import type { WeekLog } from "../engine/weeks";
+import { Ledger } from "./Ledger";
 import { factLines } from "./SchoolFacts";
 import { progress } from "../engine/sweep";
 import { clockLabel, commuteAt, DAY_END, DAY_START, lateEvidence, nightAt, residentOf, statusAt, type Status } from "../engine/town";
@@ -21,10 +24,15 @@ const UTES = ["#c2412d", "#2f5d8a", "#e0b43a", "#4f7a3a"];
  *  `y` is the point just above the thing; `below` the point just under it, used near the top edge. */
 type Tip = { kind: "home" | "school"; id: string; x: number; y: number; below: number } | null;
 
-export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
+export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote, canOpen }: {
   g: Game;
-  update: (fn: (g: Game) => Game) => void;
+  /** open a school's page of strips */
   onOpen: (accountId: string) => void;
+  /** a school's page can be opened (a week is being played) */
+  canOpen: boolean;
+  log: WeekLog;
+  notes: Notes;
+  onAddNote: (personId: string, text: string) => void;
   onFinish: () => void;
   /** the clock lives in App so it survives a visit to a school's page */
   t: number;
@@ -39,7 +47,15 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
   const [playing, setPlaying] = useState(false);
   const [label, setLabel] = useState<Label>("none");
   const [tip, setTip] = useState<Tip>(null);
-  const [draft, setDraft] = useState("");
+  // spec: P2-M4-07 — the school whose ledger is open beside the map, and the home its ⌂ lights
+  const [ledgerOf, setLedgerOf] = useState<string | null>(null);
+  const [lit, setLit] = useState<string | null>(null);
+  // on a narrow screen the ledger is a sheet over the bottom of the screen: bring a lit home into the part above it
+  useEffect(() => {
+    if (!lit || window.innerWidth >= 1100) return;
+    const el = document.querySelector<SVGGElement>(`.home[data-person="${lit}"]`);
+    el?.scrollIntoView?.({ block: "start", inline: "center", behavior: "smooth" });
+  }, [lit]);
 
   // Play: a whole day in about 70 seconds, looping back to the morning.
   const last = useRef(0);
@@ -106,7 +122,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
         // the renewal line is left out when it is already one of the reasons
         ...(riskOf(aid).reasons.some((r) => r.startsWith("renew")) ? [] : [renew(a).weeks === undefined ? "renewal date not on file" : `renews in ${renew(a).weeks} weeks`]),
         ...weekRead[aid]!.facts,
-        `${done} of ${staff.length} staff played · open the page →`,
+        `${done} of ${staff.length} staff seen · click for its ledger`,
       ],
     };
   };
@@ -118,7 +134,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
   return (
     <section className="dir town">
       <div className="legend lbl">[The town · {clockLabel(t)}]</div>
-      <p className="sub">Watch a day go by. Click any school to step inside and play its people, in any order. Pin what you notice; finish whenever you're ready.</p>
+      <p className="sub">Watch a day go by. Click any school for its ledger: how its people have felt week by week. Open the school to read this week, in any order; finish whenever you're ready.</p>
       <div className="tbar">
         <div className="clock" aria-live="off">{clockLabel(t)}</div>
         <button className="btn" onClick={() => setPlaying(!playing)} aria-pressed={playing}>{playing ? "❚❚ Pause" : "▶ Play"}</button>
@@ -134,6 +150,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
       </div>
 
       <p className="note scrollhint" aria-hidden="true">← Swipe the map sideways: regional and remote schools are to the right →</p>
+      <div className={`mapwrap${ledgerOf ? " withledger" : ""}`}>
       <div className="mapbox" ref={boxRef} onMouseLeave={() => setTip(null)}>
         <div className="mapin">
         <svg className="map" viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="group" aria-label="Town map: schools and staff homes in metro, regional and remote areas" shapeRendering="crispEdges">
@@ -173,8 +190,10 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
                 role="button"
                 tabIndex={0}
                 aria-label={`${a.name}: ${w.lines.join(", ")}`}
-                onClick={() => onOpen(s.id)}
-                onKeyDown={key(() => onOpen(s.id))}
+                aria-expanded={ledgerOf === s.id}
+                aria-controls={ledgerOf === s.id ? "ledger-panel" : undefined}
+                onClick={() => setLedgerOf(s.id)}
+                onKeyDown={key(() => setLedgerOf(s.id))}
                 onMouseMove={show}
                 onFocus={show}
                 onBlur={() => setTip(null)}
@@ -215,7 +234,8 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             const show = () => setTip({ kind: "home", id: h.personId, x: h.x, y: h.y - 20, below: h.y + 32 });
             const roof = town.schools.find((s) => s.id === h.accountId)!.loc === "remote" ? "#9a6a3a" : "#8a5a3a";
             return (
-              <g key={h.personId} className="home" data-person={h.personId} transform={`translate(${h.x - 16} ${h.y - 15})`} tabIndex={0} role="img" aria-label={`${w.title}: ${w.lines.join(", ")}`} onMouseMove={show} onFocus={show} onBlur={() => setTip(null)}>
+              <g key={h.personId} className={`home${lit === h.personId ? " lit" : ""}`} data-person={h.personId} data-lit={lit === h.personId ? "yes" : undefined} transform={`translate(${h.x - 16} ${h.y - 15})`} tabIndex={0} role="img" aria-label={`${w.title}: ${w.lines.join(", ")}`} onMouseMove={show} onFocus={show} onBlur={() => setTip(null)}>
+                {lit === h.personId && <rect className="litring" x={-12} y={-10} width={56} height={60} fill="none" stroke="#e8590c" strokeWidth={4} />}
                 <path d="M-3 12L16 0L35 12Z" fill={roof} stroke="#14161a" strokeWidth={1.5} />
                 <rect x={0} y={12} width={32} height={18} fill="#efe6d2" stroke="#14161a" strokeWidth={1.5} />
                 <rect x={21} y={19} width={7} height={11} fill="#6e4630" />
@@ -282,12 +302,27 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
         })()}
         </div>
       </div>
+      {ledgerOf && (
+        <Ledger
+          key={ledgerOf}
+          accountId={ledgerOf}
+          log={log}
+          playing={g.week && log.playing === g.week ? g.week : undefined}
+          notes={notes}
+          onAddNote={onAddNote}
+          onLight={setLit}
+          lit={lit}
+          onOpen={canOpen ? () => onOpen(ledgerOf) : undefined}
+          onClose={() => { setLedgerOf(null); setLit(null); }}
+        />
+      )}
+      </div>
 
       <div className="tfoot">
         <div className="tkey">
           <span className="lbl">[Key]</span>
           <ul data-testid="map-key">
-            <li data-key="school"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="1" width="28" height="13" fill="#dfe6ea" stroke="#14161a" stroke-width="1.5"/><rect x="13" y="5" width="14" height="9" fill="#b5523a"/><rect x="6" y="14" width="28" height="7" fill="#fff" stroke="#14161a" stroke-width="1.2"/><path d="M10 17.5H30" stroke="#14161a" stroke-width="1.4"/></svg>`} />School and its sign: click to step inside</li>
+            <li data-key="school"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="1" width="28" height="13" fill="#dfe6ea" stroke="#14161a" stroke-width="1.5"/><rect x="13" y="5" width="14" height="9" fill="#b5523a"/><rect x="6" y="14" width="28" height="7" fill="#fff" stroke="#14161a" stroke-width="1.2"/><path d="M10 17.5H30" stroke="#14161a" stroke-width="1.4"/></svg>`} />School and its sign: click for its ledger</li>
             <li data-key="home"><Svg inline html={`<svg width="40" height="22"><path d="M10 9L20 2L30 9Z" fill="#8a5a3a" stroke="#14161a" stroke-width="1.2"/><rect x="12" y="9" width="16" height="9" fill="#efe6d2" stroke="#14161a" stroke-width="1.2"/><rect x="14" y="11" width="5" height="4" fill="#f3dc8a" stroke="#14161a" stroke-width=".8"/></svg>`} />A teacher's or admin's home, with their surname</li>
             <li data-key="tag"><Svg inline html={`<svg width="40" height="22"><rect x="2" y="5" width="36" height="12" fill="#14161a"/><text x="20" y="14" text-anchor="middle" font-family="JetBrains Mono" font-size="7" font-weight="700" fill="#fff">TAG</text></svg>`} />Label tag: the school's risk or type</li>
             <li data-key="renew"><Svg inline html={`<svg width="40" height="22"><rect x="2" y="4" width="36" height="14" fill="#e8590c" stroke="#14161a" stroke-width="1.5"/><text x="20" y="14.5" text-anchor="middle" font-family="JetBrains Mono" font-size="7.5" font-weight="700" fill="#fff">6 WK</text></svg>`} />Renewal on the sign: orange within 10 weeks</li>
@@ -299,8 +334,8 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             <li><Svg inline html={`<svg width="40" height="22"><rect width="40" height="22" fill="#121735"/><rect x="8" y="7" width="12" height="9" fill="#2a3350" stroke="#14161a"/></svg>`} />Dark window: out, or asleep</li>
             <li data-key="fire"><Svg inline html={`<svg width="40" height="22"><g transform="translate(13 2)">${fireSvg(2)}</g></svg>`} />Fire: high-risk school</li>
             <li data-key="smoke"><Svg inline html={`<svg width="40" height="22"><g transform="translate(12 0)">${smokeSvg(1)}</g></svg>`} />Smoke: medium-risk school</li>
-            <li data-key="count"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="2" width="28" height="15" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="20" y="13" text-anchor="middle" font-family="JetBrains Mono" font-size="9" font-weight="700">1/3</text></svg>`} />Staff you've played at that school</li>
-            <li data-key="played"><Svg inline html={`<svg width="40" height="22"><rect x="14" y="5" width="12" height="12" fill="#14161a"/><path d="M17 11l2 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>`} />You've played them</li>
+            <li data-key="count"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="2" width="28" height="15" fill="#fff" stroke="#14161a" stroke-width="1.5"/><text x="20" y="13" text-anchor="middle" font-family="JetBrains Mono" font-size="9" font-weight="700">1/3</text></svg>`} />Staff you've seen at that school</li>
+            <li data-key="played"><Svg inline html={`<svg width="40" height="22"><rect x="14" y="5" width="12" height="12" fill="#14161a"/><path d="M17 11l2 3 5-6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>`} />You've seen their week</li>
             <li data-key="walker"><Svg inline html={`<svg width="40" height="22"><g transform="translate(13 -1)">${sprite("teacher", 0, 0, 0, 0.55, false, false)}</g></svg>`} />Walking: city staff on their way</li>
             <li data-key="ute"><Svg inline html={`<svg width="40" height="22"><g transform="translate(9 4)">${uteSvg("#c2412d")}</g></svg>`} />Driving: everyone outside the city</li>
             <li data-key="sealed"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#6c6d70" stroke-width="9"/><path d="M0 11H40" stroke="#f4f3ee" stroke-dasharray="5 6"/></svg>`} />Sealed road</li>
@@ -309,22 +344,11 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
             <li data-key="highway"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#46474a" stroke-width="14"/><path d="M0 11H40" stroke="#f2d04a" stroke-width="2" stroke-dasharray="8 6"/></svg>`} />Highway</li>
           </ul>
         </div>
-        <div className="tpins">
-          <span className="lbl">[Your pins · {g.pins.length}]</span>
-          {g.pins.map((p) => <div key={p.id} className="pin"><b>{clockLabel(p.at)}</b>{p.text}</div>)}
-          <textarea aria-label="Pin what you notice" maxLength={280} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pin what you notice at ${clockLabel(t)}…`} />
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="note">Pins keep the clock time.</span>
-            <button className="btn" disabled={!draft.trim()} onClick={() => { const text = draft, at = t; update((cur) => addPin(cur, text, at)); setDraft(""); }}>
-              <Svg inline html={lineIcon("check", 16)} />Pin it
-            </button>
-          </div>
-        </div>
         <div className="tdone">
           <span className="lbl">[Progress]</span>
-          <div className="bar" role="progressbar" aria-label="Teachers and admins played" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-          <span className="note">{g.sweep.visited.size} of {town.homes.length} played · {pct}%</span>
-          <button className="btn primary" disabled={!canFinish(g)} title={canFinish(g) ? "Write your closing note" : "Play at least one person first"} onClick={onFinish}>
+          <div className="bar" role="progressbar" aria-label="Teachers and admins seen" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
+          <span className="note">{g.sweep.visited.size} of {town.homes.length} seen · {pct}%</span>
+          <button className="btn primary" disabled={!canFinish(g)} title={canFinish(g) ? "Write your closing note" : "Open at least one school first"} onClick={onFinish}>
             Finish: closing note <Svg inline html={lineIcon("arrow", 18)} />
           </button>
         </div>

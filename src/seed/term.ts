@@ -25,7 +25,8 @@ export const term: Term = {
 
 /** "off:1 by-hand:4 ai:6" = off the platform from week 1, by hand on it from week 4, with AI from week 6. */
 type Plan = string;
-type Said = [week: number, day: number, time: string, channel: "ticket" | "email" | "call" | "chat", text: string];
+/** tone = how the words read toward the platform: the evidence P2-M4-06 reads warmth from. */
+type Said = [week: number, day: number, time: string, channel: "ticket" | "email" | "call" | "chat", text: string, tone: Warmth];
 type Survey = [week: number, score: number, comment: string];
 
 export interface Arc {
@@ -51,65 +52,67 @@ const WHEN: Record<TaskType, [number, string]> = {
   "pd-planning": [3, "13:00"],
 };
 
+/** "c" cool, "m" mixed, "w" warm, "-" no evidence that week. */
 const W = (s: string): (Warmth | null)[] =>
   s.split("").map((c) => (c === "c" ? "cool" : c === "m" ? "mixed" : c === "w" ? "warm" : null));
 
 export const arcs: Record<string, Arc> = {
   // ---- Kestrel Bay (renews in 6 weeks) ----
   dana: {
-    warmth: W("ccmmmwwwww"),
+    warmth: W("cmmmmwwwww"),
     cause: "a colleague showed her the AI first pass on essays at the week-5 staff meeting, and it matched her own marks",
     tasks: { quizzes: "off:1 ai:2", essays: "off:1 ai:6", feedback: "by-hand:1 ai:6", "lesson-prep": "off:1", reports: "by-hand:9" },
     said: [
-      [1, 1, "16:10", "call", "I don't trust it with essays."],
-      [2, 3, "21:50", "chat", "Quizzes are fine on it. That's my Sunday back."],
-      [4, 3, "21:40", "chat", "Essays still by hand at 9:40. Not ready to hand those over."],
-      [6, 3, "20:05", "chat", "The AI first pass on the 9th-grade essays was close to mine."],
+      [1, 1, "16:10", "call", "I don't trust it with essays.", "cool"],
+      [2, 3, "21:50", "chat", "Quizzes are fine on it. That's my Sunday back.", "mixed"],
+      [4, 3, "21:40", "chat", "Essays still by hand at 9:40. Not ready to hand those over.", "mixed"],
+      [6, 3, "20:05", "chat", "The AI first pass on the 9th-grade essays was close to mine.", "warm"],
     ],
     survey: [[3, 5, "fine for quizzes, not for anything that needs judgment"], [8, 8, "marking nights are shorter"]],
   },
   priya: {
-    warmth: W("ccccmmwwmm"),
+    warmth: W("cccc-wwwmm"),
     cause: "support built her a custom rubric in week 6 after her ticket about generic feedback; report-card season then left her no time",
     tasks: { quizzes: "by-hand:1", essays: "off:1 ai:6", feedback: "by-hand:1 ai:6", reports: "off:9" },
     said: [
-      [1, 2, "07:50", "chat", "The comments it writes could be about anyone's kid."],
-      [4, 2, "08:10", "ticket", "AI feedback too generic for 11th grade."],
-      [6, 1, "16:30", "email", "The custom rubric fixed the tone. Thank you."],
-      [9, 3, "22:15", "chat", "Report cards by hand this week. No time to learn the report tool."],
+      [1, 2, "07:50", "chat", "The comments it writes could be about anyone's kid.", "cool"],
+      [4, 2, "08:10", "ticket", "AI feedback too generic for 11th grade.", "cool"],
+      [6, 1, "16:30", "email", "The custom rubric fixed the tone. Thank you.", "warm"],
+      [9, 3, "22:15", "chat", "Report cards by hand this week. No time to learn the report tool.", "mixed"],
     ],
     quiet: { 5: "no-logins" },
   },
   callum: {
-    warmth: W("mmmmcccccc"),
+    warmth: W("cmmmc--ccc"),
     cause: "lab reports pile up before every break and he never got time to try the AI; he drifted off the platform",
     tasks: { quizzes: "by-hand:1 off:5", essays: "off:1", feedback: "off:1", "lesson-prep": "off:1", reports: "off:9" },
     said: [
-      [2, 4, "15:20", "chat", "I'll look at the AI thing after the break."],
-      [8, 4, "16:00", "email", "Swamped with lab reports. Can we talk in January?"],
+      [2, 4, "15:20", "chat", "I'll look at the AI thing after the break.", "mixed"],
+      [8, 4, "16:00", "email", "Swamped with lab reports. Can we talk in January?", "cool"],
     ],
     survey: [[5, 3, "no time to learn another tool"]],
     quiet: { 6: "no-logins", 7: "no-logins" },
   },
   hale: {
-    warmth: W("wwmmmmwwww"),
+    warmth: W("wwmmmmmwww"),
     cause: "the board wants usage numbers before it signs; a staff PD slot in week 8 gave him a story to tell",
     tasks: { "usage-review": "by-hand:1", "pd-planning": "off:1 by-hand:8" },
     said: [
-      [3, 3, "14:00", "call", "Asked about next year's budget."],
-      [6, 0, "09:10", "email", "The board wants usage numbers before we sign."],
-      [8, 2, "11:30", "email", "Can we book a staff PD slot in January?"],
+      [1, 0, "09:00", "email", "Glad we picked this. Staff seem keen.", "warm"],
+      [3, 3, "14:00", "call", "Asked about next year's budget.", "mixed"],
+      [6, 0, "09:10", "email", "The board wants usage numbers before we sign.", "mixed"],
+      [8, 2, "11:30", "email", "Can we book a staff PD slot in January?", "warm"],
     ],
   },
   // ---- Harlow Grove (renews in 10 weeks; patchy internet in town) ----
   ines: {
-    warmth: W("cccccmmmmm"),
+    warmth: W("ccccccmmmm"),
     cause: "uploads kept failing on her home internet until the offline upload fix in week 6",
     tasks: { quizzes: "off:1 by-hand:6", essays: "off:1 by-hand:7", feedback: "off:1", reports: "off:9" },
     said: [
-      [1, 2, "22:00", "chat", "I mark on paper. The upload never finishes at home."],
-      [4, 4, "22:05", "ticket", "Upload failed on home internet."],
-      [7, 2, "21:15", "chat", "Offline upload worked. Trying essays by hand on it."],
+      [1, 2, "22:00", "chat", "I mark on paper. The upload never finishes at home.", "cool"],
+      [4, 4, "22:05", "ticket", "Upload failed on home internet.", "cool"],
+      [7, 2, "21:15", "chat", "Offline upload worked. Trying essays by hand on it.", "mixed"],
     ],
   },
   marco: {
@@ -117,18 +120,19 @@ export const arcs: Record<string, Arc> = {
     cause: "his rubric bank didn't copy to a new class in week 7; support fixed it within the week",
     tasks: { quizzes: "ai:1", essays: "ai:1", feedback: "ai:1", "lesson-prep": "by-hand:1", reports: "ai:9" },
     said: [
-      [7, 1, "17:40", "ticket", "My rubric bank didn't copy to the new class."],
-      [9, 0, "08:20", "email", "Fixed, thanks. Using it for report comments too."],
+      [7, 1, "17:40", "ticket", "My rubric bank didn't copy to the new class.", "mixed"],
+      [9, 0, "08:20", "email", "Fixed, thanks. Using it for report comments too.", "warm"],
     ],
     quiet: { 2: "same-as-last", 3: "same-as-last" },
   },
   june: {
-    warmth: W("mmmcccmmmm"),
+    warmth: W("mmmc--mmmm"),
     cause: "outages across town made staff give up uploading; the offline fix brought her back to mixed",
     tasks: { "usage-review": "off:1 by-hand:7" },
     said: [
-      [4, 1, "10:00", "email", "Outage again. Staff have given up uploading."],
-      [7, 3, "14:30", "call", "The offline upload helped. Still watching."],
+      [1, 1, "10:30", "email", "Staff like it when the uploads go through.", "mixed"],
+      [4, 1, "10:00", "email", "Outage again. Staff have given up uploading.", "cool"],
+      [7, 3, "14:30", "call", "The offline upload helped. Still watching.", "mixed"],
     ],
     quiet: { 5: "no-logins", 6: "no-logins" },
   },
@@ -137,7 +141,7 @@ export const arcs: Record<string, Arc> = {
     warmth: W("wwwwwwwwww"),
     cause: "marks in a free period with AI from day one; a steady user whose quiet weeks mean 'same as last week'",
     tasks: { quizzes: "ai:1", essays: "ai:1", feedback: "ai:1", "lesson-prep": "by-hand:1", reports: "ai:9" },
-    said: [[1, 2, "13:10", "chat", "Students ask better questions since we started."]],
+    said: [[1, 2, "13:10", "chat", "Students ask better questions since we started.", "warm"]],
     quiet: { 3: "same-as-last", 4: "same-as-last", 8: "same-as-last" },
   },
   elena: {
@@ -145,8 +149,9 @@ export const arcs: Record<string, Arc> = {
     cause: "parents asked at fall conferences whether the AI marks their kids; the school's parent letter settled it",
     tasks: { quizzes: "ai:1", essays: "by-hand:1 ai:3", feedback: "by-hand:1 ai:2", reports: "ai:9" },
     said: [
-      [5, 1, "18:00", "chat", "Two parents asked at conferences if a robot grades their kid."],
-      [6, 2, "16:45", "chat", "The parent letter went out. No more questions."],
+      [1, 2, "16:00", "chat", "Quizzes mark themselves now. Love it.", "warm"],
+      [5, 1, "18:00", "chat", "Two parents asked at conferences if a robot grades their kid.", "mixed"],
+      [6, 2, "16:45", "chat", "The parent letter went out. No more questions.", "warm"],
     ],
   },
   ruth: {
@@ -154,8 +159,9 @@ export const arcs: Record<string, Arc> = {
     cause: "parents asking about AI worried her; the parent letter template in week 8 worked",
     tasks: { "usage-review": "by-hand:1", "pd-planning": "off:1" },
     said: [
-      [3, 6, "09:30", "email", "Parents are asking about AI use."],
-      [8, 1, "10:20", "email", "The parent letter template worked. Thank you."],
+      [1, 1, "09:00", "email", "Happy so far. I'll check usage in a few weeks.", "mixed"],
+      [3, 6, "09:30", "email", "Parents are asking about AI use.", "mixed"],
+      [8, 1, "10:20", "email", "The parent letter template worked. Thank you.", "warm"],
     ],
     survey: [[6, 6, "useful, but I need help explaining it to parents"]],
   },
@@ -166,43 +172,44 @@ export const arcs: Record<string, Arc> = {
     tasks: { quizzes: "by-hand:1 ai:2", essays: "by-hand:1 ai:4", feedback: "by-hand:1 ai:3" },
     when: { quizzes: [0, "07:15"], essays: [2, "07:15"], feedback: [6, "07:15"] },
     said: [
-      [1, 0, "07:30", "chat", "My feedback reaches them days late by mail."],
-      [4, 6, "07:15", "chat", "Synced 15 submissions offline before the bus."],
+      [1, 0, "07:30", "chat", "My feedback reaches them days late by mail.", "mixed"],
+      [4, 6, "07:15", "chat", "Synced 15 submissions offline before the bus.", "warm"],
     ],
   },
   rafi: {
-    warmth: W("cccccccmmm"),
+    warmth: W("cccccccwww"),
     cause: "he can't see students while they work; the live view in the week-8 release is what he wanted",
     tasks: { quizzes: "by-hand:1", essays: "off:1 by-hand:8", feedback: "off:1" },
     said: [
-      [2, 2, "11:00", "call", "I can't see my students while they work."],
-      [8, 3, "19:30", "chat", "The live view in the new release is what I wanted."],
+      [2, 2, "11:00", "call", "I can't see my students while they work.", "cool"],
+      [8, 3, "19:30", "chat", "The live view in the new release is what I wanted.", "warm"],
     ],
   },
   dev: {
-    warmth: W("m....m...m"),
+    warmth: W("m----m---m"),
     cause: "reads usage once a quarter and otherwise never logs in; the silence is the signal",
     tasks: { "usage-review": "off:2 by-hand:1" },
     when: { "usage-review": [0, "09:00"] },
-    said: [[1, 0, "09:20", "email", "I'll look at usage at the end of the quarter."]],
+    said: [[1, 0, "09:20", "email", "I'll look at usage at the end of the quarter.", "mixed"]],
     quiet: { 2: "no-logins", 3: "no-logins", 4: "no-logins", 5: "no-logins", 7: "no-logins", 8: "no-logins", 9: "no-logins" },
   },
   // ---- North Point (tutoring) ----
   arlo: {
-    warmth: W("wwwwwwwwww"),
+    warmth: W("wwww-wwwww"),
     cause: "small Saturday groups where every student improved; uses it the same way every week",
     tasks: { quizzes: "ai:1", feedback: "ai:1" },
     when: { quizzes: [5, "09:00"], feedback: [5, "12:30"] },
-    said: [[1, 5, "13:00", "chat", "Every one of them improved this term."]],
+    said: [[1, 5, "13:00", "chat", "Every one of them improved this term.", "warm"]],
     quiet: { 2: "same-as-last", 3: "same-as-last", 4: "same-as-last", 6: "same-as-last", 7: "same-as-last" },
   },
   hamish: {
-    warmth: W("mmmmm..mmm"),
+    warmth: W("mmmmm--mmm"),
     cause: "the owner who signs is overseas until March, so nobody can say yes to the renewal",
     tasks: { "usage-review": "off:1" },
     said: [
-      [5, 5, "11:00", "call", "The owner is overseas until March."],
-      [8, 1, "10:00", "email", "I can't sign anything until she's back."],
+      [1, 0, "11:00", "call", "Use it how you like. I'm not technical.", "mixed"],
+      [5, 5, "11:00", "call", "The owner is overseas until March.", "mixed"],
+      [8, 1, "10:00", "email", "I can't sign anything until she's back.", "mixed"],
     ],
     quiet: { 6: "no-logins", 7: "no-logins" },
   },
@@ -212,7 +219,7 @@ export const arcs: Record<string, Arc> = {
     cause: "uploads only work at the center, not at home, so feedback stays on paper",
     tasks: { quizzes: "by-hand:1 ai:5", essays: "by-hand:1", feedback: "off:1" },
     when: { essays: [1, "17:30"] },
-    said: [[6, 2, "21:00", "chat", "Uploads only work at the center, not at home."]],
+    said: [[6, 2, "21:00", "chat", "Uploads only work at the center, not at home.", "mixed"]],
     survey: [[3, 6, "good when the internet works"]],
   },
   gus: {
@@ -220,16 +227,17 @@ export const arcs: Record<string, Arc> = {
     cause: "a ticket about misread chemistry symbols was fixed in a day",
     tasks: { quizzes: "by-hand:1 ai:4", feedback: "ai:1" },
     said: [
-      [7, 2, "18:20", "ticket", "It misreads the periodic table symbols."],
-      [8, 0, "16:00", "chat", "Fixed in a day. Impressed."],
+      [1, 3, "15:00", "chat", "Feedback with AI saves me an hour a night.", "warm"],
+      [7, 2, "18:20", "ticket", "It misreads the periodic table symbols.", "mixed"],
+      [8, 0, "16:00", "chat", "Fixed in a day. Impressed.", "warm"],
     ],
   },
   wren: {
-    warmth: W("..c...c..."),
+    warmth: W("--c---c---"),
     cause: "doesn't know who decides on the renewal and has started asking about cancelling",
     tasks: {},
     survey: [[3, 3, "not sure who decides on the renewal"]],
-    said: [[7, 3, "15:00", "email", "Can we cancel mid-year?"]],
+    said: [[7, 3, "15:00", "email", "Can we cancel mid-year?", "cool"]],
     quiet: { 1: "no-logins", 2: "no-logins", 4: "no-logins", 5: "no-logins", 6: "no-logins", 8: "no-logins", 9: "no-logins", 10: "no-logins" },
   },
 };
@@ -268,8 +276,8 @@ export function weekItems(): WeekItem[] {
         if (wk.schoolDays < 5 && day >= 5) continue; // holiday weekend
         mine.push({ id: `${personId}-w${wk.n}-${type}`, personId, week: wk.n, at: isoAt(wk.start, day, time), kind: "task", task: { type, mode } });
       }
-      for (const [w, day, time, channel, text] of arc.said ?? [])
-        if (w === wk.n) mine.push({ id: `${personId}-w${wk.n}-said-${day}`, personId, week: wk.n, at: isoAt(wk.start, day, time), kind: "words", words: { channel, text } });
+      for (const [w, day, time, channel, text, tone] of arc.said ?? [])
+        if (w === wk.n) mine.push({ id: `${personId}-w${wk.n}-said-${day}`, personId, week: wk.n, at: isoAt(wk.start, day, time), kind: "words", words: { channel, text, tone } });
       for (const [w, score, comment] of arc.survey ?? [])
         if (w === wk.n) mine.push({ id: `${personId}-w${wk.n}-survey`, personId, week: wk.n, at: isoAt(wk.start, 4, "12:00"), kind: "survey", survey: { score, comment } });
       const q = quiet ?? (mine.length === 0 ? "no-logins" : undefined);

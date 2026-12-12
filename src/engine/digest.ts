@@ -4,6 +4,7 @@ import type { Risk } from "../domain/types";
 import { riskFor, type Game } from "./game";
 import { keptProposals, type Noticing, type Proposal } from "./noticing";
 import { clockLabel } from "./town";
+import { notesOfWeek, type Notes } from "./notes";
 import { chapterLabel, LENS_LABEL } from "./sweep";
 
 const RISK_WEIGHT: Record<Risk, number> = { high: 3, medium: 2, low: 1 };
@@ -69,7 +70,7 @@ const mixOf = (risks: number[]) => [...new Set(risks)].sort((a, b) => b - a).map
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** Builds the three end-of-sweep outputs. Reads only: nothing is written back to any profile. */
-export function buildDigest(src: Source, g: Game): Digest {
+export function buildDigest(src: Source, g: Game, notes: Notes = {}): Digest {
   const people = src.listPeople();
   const person = (id: string) => people.find((p) => p.id === id)!;
   const first = (id: string) => (/^(Mr|Ms|Mrs|Dr) /.test(person(id).name) ? person(id).name : person(id).name.split(" ")[0]!);
@@ -103,6 +104,12 @@ export function buildDigest(src: Source, g: Game): Digest {
   if (g.closing) {
     insights.push({ id: "closing:note", chapter: "Closing note", text: g.closing.note, source: "you-noticed" });
     for (const pin of g.pins) insights.push({ id: pin.id, chapter: `Pinned at ${clockLabel(pin.at)}`, text: pin.text, source: "you-noticed" });
+    // spec: P2-M4-07 — this week's margin notes, by person
+    if (g.week)
+      notesOfWeek(notes, g.week).forEach(({ personId, note }, i) => {
+        const p = people.find((x) => x.id === personId);
+        insights.push({ id: `note:${personId}:${i}`, chapter: `Margin notes · week ${g.week}`, text: `${p?.name ?? personId}: ${note.text}`, source: "you-noticed" });
+      });
     for (const n of g.closing.groups) kept(n);
   }
   // Gaps of the same kind (same bubble rule) in the same chapter become one action for everyone who has them.

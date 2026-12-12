@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seedSource } from "../src/seed/seedSource";
 import { riskOf, RISK_RULES, schoolFacts, weeksToRenewal } from "../src/engine/school";
 import type { Source } from "../src/domain/source";
-import type { WeekItem } from "../src/domain/types";
+import type { Warmth, WeekItem } from "../src/domain/types";
 
 const src = seedSource();
 const LATER = new Date("2027-02-01T12:00:00"); // the whole term released
@@ -58,7 +58,7 @@ describe("[P2-M4-03] school facts", () => {
 });
 
 /** The seed with one school's signals replaced, to drive the rule table directly. */
-function withSchool(over: { renewsOn?: string | null; signer?: boolean; tickets?: number; trend?: "up" | "flat" | "down"; activeShare?: number }): Source {
+function withSchool(over: { renewsOn?: string | null; signer?: boolean; tickets?: number; trend?: "up" | "flat" | "down"; activeShare?: number; tones?: Partial<Record<"dana" | "priya" | "hale", Warmth>> }): Source {
   const base = seedSource();
   const a = base.listAccounts().find((x) => x.id === "kestrel-bay")!;
   const account = {
@@ -75,8 +75,11 @@ function withSchool(over: { renewsOn?: string | null; signer?: boolean; tickets?
     dana: [...items("dana", 3, per[0]!), ...items("dana", 5, per[1]!)],
     priya: share >= 1 ? [...items("priya", 3, per[0]!), ...items("priya", 5, per[1]!)] : [],
     callum: [],
-    hale: Array.from({ length: over.tickets ?? 0 }, (_, i) => ({ id: `t${i}`, personId: "hale", week: 5, at: `2026-11-2${i}T09:00:00`, kind: "words" as const, words: { channel: "ticket" as const, text: "x" } })),
+    hale: Array.from({ length: over.tickets ?? 0 }, (_, i) => ({ id: `t${i}`, personId: "hale", week: 5, at: `2026-11-2${i}T09:00:00`, kind: "words" as const, words: { channel: "ticket" as const, text: "x", tone: "mixed" as const } })),
   };
+  // a line said in week 5 with a set tone: the evidence the warmth rules read (P2-M4-06)
+  for (const [id, tone] of Object.entries(over.tones ?? {}) as [keyof typeof fake, Warmth][])
+    fake[id] = [...(fake[id] ?? []), { id: `${id}-tone`, personId: id, week: 5, at: "2026-11-24T12:00:00", kind: "words" as const, words: { channel: "email" as const, text: "x", tone } }];
   return {
     ...base,
     listAccounts: () => base.listAccounts().map((x) => (x.id === a.id ? account : x)),
@@ -108,6 +111,15 @@ describe("[P2-M4-04] risk from signals", () => {
       [{ renewsOn: "2027-12-06", trend: "flat", activeShare: 0.5 }, RISK_RULES.fewSeatsUsed],
     ];
     for (const [over, pts] of cases) expect(at5(withSchool(over)).score, JSON.stringify(over)).toBe(pts);
+  });
+
+  it("[P2-M4-04] [P2-M4-06] rule table, warmth: staff cool, signer cool and everyone warm move the score by their points", () => {
+    const calm = { renewsOn: "2027-12-06", trend: "flat" as const };
+    expect(at5(withSchool({ ...calm, tones: { dana: "cool", priya: "cool" } })).score).toBe(RISK_RULES.staffCool); // 2 of 2 readings cool
+    expect(at5(withSchool({ ...calm, tones: { hale: "cool" } })).score).toBe(RISK_RULES.signerCool); // 1 of 3 cool: not half the staff
+    expect(at5(withSchool({ ...calm, tones: { dana: "cool", hale: "cool" } })).score).toBe(RISK_RULES.staffCool + RISK_RULES.signerCool); // they stack
+    expect(at5(withSchool({ ...calm, tones: { dana: "warm", priya: "warm", hale: "warm" } })).score).toBe(RISK_RULES.allWarm);
+    expect(at5(withSchool({ ...calm, tones: { dana: "cool", hale: "cool" } })).reasons).toContain("the signer is cool");
   });
 
   it("[P2-M4-04] an unknown signer within 10 weeks of renewal is at least medium", () => {
