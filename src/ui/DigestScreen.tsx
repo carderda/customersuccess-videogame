@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { Notes } from "../engine/notes";
 import { buildDigest, toMarkdown, type Insight } from "../engine/digest";
 import type { Game } from "../engine/game";
 import { iconSvg, lineIcon } from "./art";
@@ -14,8 +15,8 @@ function MiniGrid({ i }: { i: Insight }) {
   return <Svg html={`<svg width="${3 * (c + gap) + 1}" height="${rows.length * 8 + 1}" shape-rendering="crispEdges">${s}</svg>`} />;
 }
 
-export function DigestScreen({ g, onRestart, restartLabel = "New sweep" }: { g: Game; onRestart: () => void; restartLabel?: string }) {
-  const d = useMemo(() => buildDigest(src, g), [g]);
+export function DigestScreen({ g, notes = {}, onRestart, restartLabel = "New sweep" }: { g: Game; notes?: Notes; onRestart: () => void; restartLabel?: string }) {
+  const d = useMemo(() => buildDigest(src, g, notes), [g, notes]);
   const md = useMemo(() => toMarkdown(d), [d]);
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");

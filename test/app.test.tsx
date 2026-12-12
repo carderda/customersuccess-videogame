@@ -18,20 +18,16 @@ afterEach(() => {
 // Newer Chrome returns a Promise from scrollTo; an effect must not return it.
 window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
 
-/** Opens a school's page from the town map by its name. */
-const openSchool = (name: RegExp) => act(() => fireEvent.click(screen.getByRole("button", { name })));
-/** Plays everyone on the open school page: taps every bubble, takes the first choice each time. */
+/** Opens a school's ledger from the town map by its name (P2-M4-07). */
+const openLedger = (name: RegExp) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** Opens a school's page of strips: its sign opens the ledger, the ledger opens the page (P2-M4-05, P2-M4-07). */
+const openSchool = (name: RegExp) => {
+  openLedger(name);
+  act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
+};
+/** Reads everyone on the open school page: taps every bubble on every strip. */
 function playPage() {
-  for (let guard = 0; guard < 60; guard++) {
-    if (document.querySelector(".gut")) {
-      act(() => document.querySelectorAll(".pc.now [data-bubble]").forEach((b) => fireEvent.click(b)));
-      act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!));
-      continue;
-    }
-    const step = document.querySelector<HTMLButtonElement>(".who button");
-    if (!step) return;
-    act(() => fireEvent.click(step));
-  }
+  for (const b of [...document.querySelectorAll<HTMLButtonElement>(".strips .bub")]) act(() => fireEvent.click(b));
 }
 const backToMap = () => act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".foot button")].find((b) => /Back to the map/.test(b.textContent!))!));
 /** Skips ahead to week n from the weeks bar above the map, as a player would. */
@@ -122,7 +118,7 @@ describe("town map", () => {
     render(<App />);
     act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek Virtual Academy:/ })));
     const tip = screen.getByRole("tooltip").textContent!;
-    for (const w of ["remote", "virtual school", "medium risk", "renews in", "0 of 3 staff played"]) expect(tip, w).toContain(w);
+    for (const w of ["remote", "virtual school", "medium risk", "renews in", "0 of 3 staff seen"]) expect(tip, w).toContain(w);
   });
 
   it("[P2-M2-03] each label setting tags all six school signs", () => {
@@ -135,28 +131,25 @@ describe("town map", () => {
     expect(document.querySelectorAll(".sch .tag")).toHaveLength(0);
   });
 
-  it("[P2-M2-04] any school opens first; its people play in any order; back on the map they're marked played", () => {
+  it("[P2-M2-04] [P2-M4-05] any school opens first; everyone there is seen at once; back on the map they're marked", () => {
     render(<App />);
     openSchool(/^Red Gum Learning Center:/);
-    expect(screen.getByText("[School · Red Gum Learning Center]")).toBeTruthy();
-    // the admin first: the last Step in button on the page
-    const steps = [...document.querySelectorAll<HTMLButtonElement>(".who button")];
-    act(() => fireEvent.click(steps[steps.length - 1]!));
-    expect(screen.getAllByRole("button", { name: /Back to the map/ }).every((b) => b.hasAttribute("disabled"))).toBe(true);
-    playPage();
+    expect(screen.getByText("[School · Red Gum Learning Center · week 1]")).toBeTruthy();
+    expect(document.querySelectorAll(".strips .srow")).toHaveLength(3);
     backToMap();
     expect(document.querySelectorAll('.home [data-played="yes"]')).toHaveLength(3);
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("17"); // 3 of 18
     expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(false);
   });
 
-  it("[P2-M2-05] [P2-M1-07] pin, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
+  it("[P2-M4-07] [P2-M1-07] note, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
     render(<App />);
-    setClock(21 + 40 / 60);
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "Pin what you notice" }), { target: { value: "test-pin lights on at Kestrel Bay" } }));
-    act(() => fireEvent.click(screen.getByRole("button", { name: /Pin it/ })));
-    expect(screen.getByText("test-pin lights on at Kestrel Bay")).toBeTruthy();
-    openSchool(/^Kestrel Bay College:/);
+    openLedger(/^Kestrel Bay College:/);
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Add a margin note for Dana, week 1" })));
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: /Note on Dana/ }), { target: { value: "test-note essays still on paper" } }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Save note" })));
+    expect(screen.getByRole("note", { name: /test-note essays still on paper/ })).toBeTruthy();
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
     playPage();
     backToMap();
     act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
@@ -168,7 +161,8 @@ describe("town map", () => {
     act(() => fireEvent.click(keep));
     act(() => fireEvent.click(screen.getByText(/See the digest/)));
     expect(screen.getByText("test-note late nights")).toBeTruthy();
-    expect(screen.getByText("Pinned at 9:40 pm")).toBeTruthy();
+    expect(screen.getByText("Margin notes · week 1")).toBeTruthy();
+    expect(screen.getByText("Dana Whitlow: test-note essays still on paper")).toBeTruthy();
     expect(screen.getByText(/Schools not visited · 5/)).toBeTruthy();
   }, 20_000);
 });
@@ -294,69 +288,28 @@ describe("fast clicks", () => {
 });
 
 describe("show, don't say", () => {
-  it("[P2-M1-04] a popped bubble becomes a picture whose exact words and source are one focus away", () => {
+  it("[P2-M4-05] tapping a bubble shows the words at once in a big balloon, with source and confidence", () => {
     render(<App />);
     openSchool(/^Kestrel Bay College:/);
-    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
-    expect(document.querySelectorAll(".pic")).toHaveLength(0);
-    const choice = document.querySelector<HTMLButtonElement>(".gut .choices button")!;
-    expect(choice.disabled).toBe(true);
-    expect(choice.getAttribute("aria-label")).toMatch(new RegExp(`^${choice.textContent}: .{8,}`, "i"));
-    expect(choice.getAttribute("title")!.length).toBeGreaterThan(choice.textContent!.length);
-    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
-    const card = document.querySelector<HTMLButtonElement>(".pic")!;
-    expect(card).not.toBeNull();
-    expect(card.getAttribute("aria-label")).toMatch(/“.+”|\?/);
-    expect(card.getAttribute("aria-label")).toMatch(/conf|nothing in the data says/);
-    expect(card.querySelector(".tip")!.textContent).toContain(card.getAttribute("aria-label")!.split(" ↳")[0]!.split(" gap ·")[0]!);
-    expect(choice.disabled).toBe(false);
+    expect(document.querySelectorAll(".balloon")).toHaveLength(0);
+    expect(document.querySelectorAll(".choices, .gut")).toHaveLength(0); // no choice buttons remain
+    act(() => fireEvent.click(screen.getByRole("button", { name: /^Dana: call/ })));
+    const b = screen.getByRole("status");
+    expect(b.textContent).toContain("“I don't trust it with essays.”");
+    expect(b.textContent).toMatch(/source: call · Tue, Oct 27, 4:10 PM/);
+    expect(b.textContent).toContain("confidence: their own words");
   });
 
-  it("[P2-M1-03] a row's trail names the choice taken and the one not taken; the header shows weeks to renewal", () => {
-    render(<App />);
-    skipTo(7); // week 7's renewal count
-    openSchool(/^Kestrel Bay College:/);
-    expect(document.querySelectorAll(".trail")).toHaveLength(0);
-    expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
-    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
-    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
-    act(() => fireEvent.click(screen.getByRole("button", { name: /^Check work:/ })));
-    const trail = screen.getByRole("list", { name: /Dana's choices/ });
-    expect(trail.querySelector(".took")!.textContent).toContain("Check work");
-    expect(trail.querySelector(".not")!.textContent).toContain("Staffroom");
-    expect(trail.querySelector(".not")!.getAttribute("title")).toBe("Chat in the staffroom");
-    expect(trail.textContent).toContain("now");
-  });
 });
 
 describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas", () => {
-  /** Steps into the first person and plays to their last choice, leaving it unclicked. */
-  function toLastChoice() {
-    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
-    for (let i = 0; i < 2; i++) {
-      act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
-      act(() => fireEvent.click([...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!));
-    }
-    act(() => fireEvent.click(document.querySelector(".pc.now [data-bubble]")!));
-  }
-
-  it("[P2-M2-04] two quick Step in clicks start the day once instead of blanking the page", () => {
+  it("[P2-M4-05] two quick taps on one bubble count once and keep its balloon open", () => {
     render(<App />);
     openSchool(/^Kestrel Bay College:/);
-    const step = document.querySelector<HTMLButtonElement>(".who button")!;
-    act(() => { fireEvent.click(step); fireEvent.click(step); });
-    expect(document.querySelector(".gut")).not.toBeNull();
-    expect(document.querySelectorAll(".pc.now")).toHaveLength(1);
-  });
-
-  it("[P2-M2-04] two quick clicks on the last choice finish the day once instead of blanking the page", () => {
-    render(<App />);
-    openSchool(/^Kestrel Bay College:/);
-    toLastChoice();
-    const last = [...document.querySelectorAll<HTMLButtonElement>(".gut .choices button")].find((b) => !b.disabled)!;
-    act(() => { fireEvent.click(last); fireEvent.click(last); });
-    expect(document.querySelector(".gut")).toBeNull();
-    expect(screen.getByText(/1 \/ 4 here/)).toBeTruthy();
+    const bub = screen.getByRole("button", { name: /^Dana: call/ });
+    act(() => { fireEvent.click(bub); fireEvent.click(bub); });
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(bub.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("[P2-M2-04] an unexpected error shows a way to start again, not a blank page", () => {
@@ -376,7 +329,7 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
     expect(progressBefore).not.toBe("0");
     cleanup(); // "reload": a fresh App reads what was saved
     render(<App />);
-    expect(screen.getByText("[School · Kestrel Bay College]")).toBeTruthy();
+    expect(screen.getByText("[School · Kestrel Bay College · week 1]")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(progressBefore);
     backToMap();
     expect(document.querySelectorAll('.home [data-played="yes"]')).toHaveLength(4);
@@ -401,19 +354,15 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
     expect(location.hash).toBe("");
   });
 
-  it("[P2-M1-05] every bubble on a phone has a hit area of at least 44 by 44", () => {
+  it("[P2-M4-05] every bubble on a strip is a real button, at least 44 by 44 on a phone", async () => {
     render(<App />);
     openSchool(/^Kestrel Bay College:/);
-    act(() => fireEvent.click(document.querySelector<HTMLButtonElement>(".who button")!));
-    const bubs = document.querySelectorAll(".pc.now [data-bubble]");
+    const bubs = document.querySelectorAll(".strips .bub");
     expect(bubs.length).toBeGreaterThan(0);
-    for (const b of bubs) {
-      const hit = b.querySelector('rect[data-hit]')!;
-      expect(hit, "a transparent hit rect").not.toBeNull();
-      expect(hit.getAttribute("fill")).toBe("transparent");
-      expect(Number(hit.getAttribute("width"))).toBeGreaterThanOrEqual(44);
-      expect(Number(hit.getAttribute("height"))).toBeGreaterThanOrEqual(44);
-    }
+    for (const b of bubs) expect(b.tagName).toBe("BUTTON");
+    const css = (await import("node:fs")).readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    const phone = css.slice(css.indexOf("/* strips: phone */"));
+    expect(phone).toMatch(/\.strips \.bub\s*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px/);
   });
 
   it("[P2-M1-07] copy without clipboard permission says so; the download link is revoked later, not at once", async () => {
@@ -563,5 +512,91 @@ describe("M4 review fixes: before the term", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("The term starts Mon Oct 26");
     expect((screen.getByRole("button", { name: /^Week 1,/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("M4 PR 2: strips, thermometer, ledger", () => {
+  let clicks = 0;
+  const click = (el: Element) => { clicks++; act(() => fireEvent.click(el)); };
+
+  it("[P2-M4-05] every task in the week's data is on the strip with the right mark", async () => {
+    const { seedSource } = await import("../src/seed/seedSource");
+    const s = seedSource();
+    render(<App />);
+    skipTo(7);
+    openSchool(/^Harlow Grove Public School:/);
+    for (const row of document.querySelectorAll<HTMLElement>(".strips .srow")) {
+      const id = row.dataset.person!;
+      const tasks = s.listWeekItems(id).filter((i) => i.week === 7 && i.kind === "task" && new Date(i.at) <= new Date());
+      const chips = [...row.querySelectorAll<HTMLElement>(".chip")].map((c) => c.dataset.mode);
+      expect(chips.sort(), id).toEqual(tasks.map((t) => t.task!.mode).sort());
+    }
+  });
+
+  it("[P2-M4-05] a scripted full weekly sweep (every school, every bubble) takes at most 60 clicks", () => {
+    render(<App />);
+    skipTo(7);
+    clicks = 2; // the two clicks of skipTo
+    const names = [/^Kestrel Bay College:/, /^Harlow Grove Public School:/, /^Banksia Heights High:/, /^Wattle Creek Virtual Academy:/, /^North Point Tutoring:/, /^Red Gum Learning Center:/];
+    for (const n of names) {
+      click(screen.getByRole("button", { name: n }));
+      click(screen.getByRole("button", { name: /Open the school/ }));
+      for (const b of [...document.querySelectorAll(".strips .bub")]) click(b);
+      click([...document.querySelectorAll(".foot button")].find((b) => /Back to the map/.test(b.textContent!))!);
+    }
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+    expect(clicks).toBeLessThanOrEqual(60);
+  }, 20_000);
+
+  it("[P2-M4-06] each thermometer shows its warmth and, on focus, the evidence behind it", () => {
+    render(<App />);
+    skipTo(7);
+    openSchool(/^Harlow Grove Public School:/);
+    const ines = document.querySelector('.srow[data-person="ines"] .thermo')!;
+    expect(ines.getAttribute("data-warmth")).toBe("mixed");
+    expect(ines.querySelector(".ev")!.textContent).toContain("Offline upload worked");
+  });
+
+  it("[P2-M4-07] a note written in week 3 shows in that person's week-3 cell, and stays there in week 4", () => {
+    render(<App />);
+    skipTo(3);
+    openLedger(/^Kestrel Bay College:/);
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Add a margin note for Priya, week 3" })));
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: /Note on Priya/ }), { target: { value: "test-note asked about rubrics" } }));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Save note" })));
+    const cell = () => document.querySelector('.ledger-panel tr[data-person="priya"] td[data-week="3"]')!;
+    expect(cell().querySelector(".nm")!.getAttribute("aria-label")).toContain("test-note asked about rubrics");
+    // finish week 3 and come back in week 4
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
+    backToMap();
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
+    act(() => fireEvent.click(screen.getByText("Submit")));
+    act(() => fireEvent.click(screen.getByText(/See the digest/)));
+    expect(screen.getByText("Priya Anand: test-note asked about rubrics")).toBeTruthy();
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Finish week 3" })));
+    openLedger(/^Kestrel Bay College:/);
+    expect(cell().querySelector(".nm")!.getAttribute("aria-label")).toContain("test-note asked about rubrics");
+    expect(document.querySelector('.ledger-panel tr[data-person="priya"] td[data-week="4"] .nm')).toBeNull();
+  }, 20_000);
+
+  it("[P2-M4-07] hovering a row's house mark lights exactly that home on the map", () => {
+    render(<App />);
+    openLedger(/^Kestrel Bay College:/);
+    act(() => fireEvent.mouseEnter(screen.getByRole("button", { name: "Light Callum's home on the map" })));
+    const lit = [...document.querySelectorAll('.home[data-lit="yes"]')].map((h) => h.getAttribute("data-person"));
+    expect(lit).toEqual(["callum"]);
+    act(() => fireEvent.mouseLeave(screen.getByRole("button", { name: "Light Callum's home on the map" })));
+    expect(document.querySelectorAll('.home[data-lit="yes"]')).toHaveLength(0);
+  });
+
+  it("[P2-M4-07] skipped and future weeks look different from played ones; rows never repeat the school name", () => {
+    render(<App />);
+    skipTo(3);
+    openLedger(/^Kestrel Bay College:/);
+    const heads = [...document.querySelectorAll<HTMLElement>(".ledger-panel thead th[data-weeks]")].map((th) => `${th.className}:${th.dataset.weeks}`);
+    expect(heads).toEqual(["skipped:1,2", "now:3", "ahead:4,5,6,7,8,9,10"]);
+    expect(document.querySelectorAll('.ledger-panel td.skipped .thermo, .ledger-panel td.ahead .thermo')).toHaveLength(0);
+    expect(document.querySelector(".ledger-panel tbody")!.textContent).not.toContain("Kestrel");
   });
 });

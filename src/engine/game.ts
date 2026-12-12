@@ -6,6 +6,7 @@ import { choose, currentMoment, isDayOver, startDay, type Day } from "./day";
 import { decide, startNoticing, submitNote, type Noticing } from "./noticing";
 import { chapters, currentChapter, isChapterComplete, isSweepComplete, LENSES, startRoam, startSweep, visit, type Chapter, type Lens, type Sweep, type SweepKind } from "./sweep";
 import { proposalsOf } from "./noticing";
+import { releasedItems } from "./term";
 
 export interface GapMet {
   readonly id: string;
@@ -129,6 +130,24 @@ export function schoolSignals(src: Source, g: Game, accountId: string): { worrie
     if (b?.kind === "worry") worries.add(`${personId}:${b.ruleId}`);
   }
   return { worries: worries.size, gaps: g.gapsMet.filter((m) => here.has(m.personId)).length };
+}
+
+// spec: P2-M4-05
+/** Opening a school's page shows every person's week at once: they all count as seen. */
+export function openSchool(g: Game, src: Source, accountId: string): Game {
+  if (g.closing) throw new Error("the sweep is closed");
+  const ids = src.listPeople().filter((p) => p.accountId === accountId && g.roles[p.id]).map((p) => p.id);
+  let sweep = g.sweep;
+  for (const id of ids) if (!sweep.visited.has(id)) sweep = visit(sweep, id);
+  return sweep === g.sweep ? g : { ...g, sweep };
+}
+
+/** Tap a bubble on a person's strip: their words or survey answer, released this week. */
+export function tapItem(g: Game, src: Source, personId: string, itemId: string, now: Date = new Date()): Game {
+  const item = releasedItems(src, personId, now).find((i) => i.id === itemId && i.week === g.week);
+  if (!item || (item.kind !== "words" && item.kind !== "survey")) throw new Error("that bubble is not on screen");
+  const key = `${personId}|${itemId}`;
+  return g.popped.includes(key) ? g : { ...g, popped: [...g.popped, key] };
 }
 
 // spec: P2-M2-05

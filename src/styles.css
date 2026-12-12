@@ -177,3 +177,92 @@ button:disabled{cursor:not-allowed}
   .wk{flex:0 0 74px;scroll-snap-align:start}
   .wk .brk{top:-15px}
 }
+
+/* ---- M4: warmth thermometer (P2-M4-06) ---- */
+.thermo{position:relative;display:inline-block;line-height:0;cursor:help;outline:none}
+.thermo:focus-visible{box-shadow:0 0 0 2px var(--accent, #e8590c)}
+.thermo .ev,.ledger-panel .nm .ev{display:none;position:absolute;z-index:30;left:50%;top:100%;transform:translateX(-50%);width:max-content;max-width:260px;background:var(--ink);color:#fff;padding:8px 10px;line-height:1.35;text-align:left;box-shadow:3px 3px 0 #e8590c}
+.thermo:hover .ev,.thermo:focus .ev,.ledger-panel .nm:hover .ev,.ledger-panel .nm:focus .ev{display:block}
+.thermo .ev b,.ledger-panel .nm .ev b{display:block;font:700 11px "JetBrains Mono",monospace;margin-bottom:4px}
+.thermo .ev small,.ledger-panel .nm .ev small{display:block;font:13px/1.35 "STIX Two Text",Georgia,serif;margin:2px 0}
+
+/* ---- M4: school page of strips (P2-M4-05) ---- */
+.strips .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.strips .top .bar{flex:0 0 160px}
+.strips .skey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:11px "JetBrains Mono",monospace;margin:14px 0 10px;color:#3a3c40}
+.strips .srows{display:flex;flex-direction:column;gap:10px}
+.strips .srow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;border-top:2px solid var(--ink);padding-top:10px}
+.strips .sname b{display:block;font:700 13px "JetBrains Mono",monospace}
+.strips .sname small{display:block;font:11px "JetBrains Mono",monospace;color:#6b685d;margin:2px 0 6px}
+.strips .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.strips .day{border:1.5px solid #cfcbb8;background:#fff;min-height:64px;padding:3px;min-width:0}
+.strips .day>i{display:block;font:10px "JetBrains Mono",monospace;font-style:normal;color:#6b685d;margin-bottom:2px}
+.strips .day.noschool{background:repeating-linear-gradient(135deg,#fff 0 5px,#f1efe6 5px 10px)}
+.strips .day.later{background:#f7f6f0;border-style:dashed}
+.strips .chip,.strips .skey .chip{display:block;text-transform:none;letter-spacing:0;font:10px/1.25 "JetBrains Mono",monospace;padding:2px 4px;margin:0 0 3px;border:1.5px solid var(--ink);background:#fff;white-space:normal}
+.strips .skey .chip{display:inline-block;margin:0}
+.strips .chip.ai{background:#e8590c;border-color:#e8590c;color:#fff}
+.strips .chip.off{border-style:dashed;border-color:#9a978a;color:#6b685d;background:#f4f2ea}
+.strips .bub,.strips .bubk{display:block;width:100%;text-align:left;font:11px/1.2 "JetBrains Mono",monospace;border:2px solid var(--ink);border-radius:10px;padding:3px 6px;margin:0 0 3px;background:#fff;cursor:pointer}
+.strips .bubk{display:inline-block;width:auto;cursor:default}
+.strips .bub.read{background:#f1efe6}
+.strips .bub.on{background:var(--ink);color:#fff}
+.strips .bub:focus-visible{outline:3px solid #e8590c;outline-offset:1px}
+.strips .qt{display:block;font:10px "JetBrains Mono",monospace;color:#6b685d;border:1px dotted #9a978a;padding:2px 4px}
+.strips .balloon{margin-top:8px;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:10px 14px;box-shadow:4px 4px 0 var(--ink);position:relative}
+.strips .balloon p{margin:0 0 6px;font:19px/1.35 "STIX Two Text",Georgia,serif}
+.strips .balloon small{font:11px "JetBrains Mono",monospace;color:#3a3c40}
+
+/* ---- M4: ledger beside the map (P2-M4-07) ---- */
+.mapwrap.withledger{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,560px);gap:14px;align-items:start}
+.ledger-panel{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:#fff;padding:10px;min-width:0}
+.ledger-panel .lhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ledger-panel .lscroll{overflow-x:auto}
+.ledger-panel table.ledger{border-collapse:collapse;table-layout:fixed;width:100%;min-width:400px}
+.ledger-panel col.cwho{width:122px}.ledger-panel col.cplayed{width:48px}.ledger-panel col.cnow{width:58px}.ledger-panel col.cskipped{width:40px}.ledger-panel col.cahead{width:44px}
+.ledger-panel thead th{font:700 11px/1.2 "JetBrains Mono",monospace;text-align:center;padding:3px 2px 6px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+.ledger-panel thead th small{display:block;font-weight:400;font-size:10px}
+.ledger-panel thead th.now{color:#e8590c}.ledger-panel thead th.skipped,.ledger-panel thead th.ahead{color:#8f8c80}
+.ledger-panel th.who{text-align:left;font:11px "JetBrains Mono",monospace;padding:6px 4px;border-bottom:1px solid #d6d2c2;vertical-align:middle}
+.ledger-panel th.who b{display:block}.ledger-panel th.who small{color:#6b685d}
+.ledger-panel .home-mark{float:left;border:1.5px solid var(--ink);background:#fff;font-size:12px;line-height:1.2;padding:1px 4px;margin:1px 6px 0 0;cursor:pointer}
+.ledger-panel .home-mark:hover,.ledger-panel .home-mark:focus-visible{background:#e8590c;color:#fff;border-color:#e8590c}
+.ledger-panel td{border:1px solid #d6d2c2;text-align:center;vertical-align:middle;padding:4px 2px;position:relative}
+.ledger-panel td.now{background:#fff7f0;box-shadow:inset 0 0 0 2px #e8590c}
+.ledger-panel td.skipped{background:repeating-linear-gradient(90deg,#f4f2ea 0 6px,#fbfaf6 6px 7px)}
+.ledger-panel td.ahead{background:repeating-linear-gradient(135deg,#fff 0 5px,#f1efe6 5px 10px)}
+.ledger-panel .nm{position:absolute;top:1px;right:3px;color:#e8590c;font-size:12px;cursor:help;outline:none}
+.ledger-panel .nm .ev{left:auto;right:0;transform:none}
+.ledger-panel .addnote{display:block;margin:2px auto 0;font:10px "JetBrains Mono",monospace;border:1px dashed #9a978a;background:#fff;padding:1px 3px;white-space:nowrap;cursor:pointer}
+.ledger-panel .noteedit{margin-top:8px;border-top:2px solid var(--ink);padding-top:8px}
+.ledger-panel .noteedit textarea{width:100%;min-height:64px;margin:6px 0;font:15px "STIX Two Text",Georgia,serif;border:2px solid var(--ink);padding:6px}
+.ledger-panel .lopen{margin-top:10px}
+.ledger-panel .lnote{margin:8px 0 0;font-size:12px}
+.ledger-panel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.home.lit .litring{animation:lit 1s ease-in-out infinite alternate}
+@keyframes lit{from{stroke-opacity:1}to{stroke-opacity:.45}}
+@media (max-width:1100px){.mapwrap.withledger{grid-template-columns:1fr}}
+
+/* strips: phone */
+@media (max-width:700px){
+  .strips .srow{grid-template-columns:1fr}
+  .strips .sweek{overflow-x:auto}
+  .strips .strip{min-width:560px}
+  .strips .bub { min-height: 44px; min-width: 44px; }
+}
+/* the ledger's name cell must not pick up the old comic page's .who styles */
+.ledger-panel th.who{text-transform:none;letter-spacing:0;font-weight:400}
+.ledger-panel th.who b{font:700 12px "JetBrains Mono",monospace;letter-spacing:0}
+.ledger-panel th.who .home-mark{display:inline-block;width:auto;min-width:0;margin:1px 6px 0 0;padding:1px 4px}
+.ledger-panel th.who{display:table-cell}
+@media (max-width:700px){
+  .ledger-panel col.cwho{width:96px}
+  .ledger-panel th.who b{font-size:11px}
+  .ledger-panel th.who .home-mark{float:none;display:block;margin:0 0 3px}
+}
+@media (max-width:700px){
+  .ledger-panel table.ledger{min-width:0}
+  .ledger-panel col.cwho{width:92px}.ledger-panel col.cplayed{width:44px}.ledger-panel col.cnow{width:56px}.ledger-panel col.cskipped,.ledger-panel col.cahead{width:40px}
+  .ledger-panel thead th small{font-size:9px}
+}
+@media (max-width:700px){.ledger-panel thead th{font-size:10px;padding:3px 0 5px}}
