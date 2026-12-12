@@ -6,6 +6,7 @@ import { warmthOf } from "../engine/warmth";
 import type { WeekLog } from "../engine/weeks";
 import { Thermo } from "./Thermo";
 import { placeTip } from "./tip";
+import { shortName } from "./names";
 import { account, src, staffOf } from "./world";
 
 type Col = { kind: "played" | "now" | "skipped" | "ahead"; weeks: number[] };
@@ -25,7 +26,7 @@ export function ledgerColumns(log: WeekLog, playing: number | undefined, total: 
 const span = (ws: number[]) => (ws.length === 1 ? `W${ws[0]}` : `W${ws[0]}–${ws[ws.length - 1]}`);
 const SUB = { played: "", now: "now", skipped: "skipped", ahead: "ahead" } as const;
 
-export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onOpen, onClose, now = new Date() }: {
+export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit, onOpen, onClose, now = new Date() }: {
   accountId: string;
   log: WeekLog;
   /** the week being played, if any */
@@ -34,6 +35,8 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onO
   onAddNote: (personId: string, text: string) => void;
   /** light (or, with null, unlight) a person's home on the map */
   onLight: (personId: string | null) => void;
+  /** the home lit right now, if any */
+  lit?: string | null;
   onOpen?: () => void;
   onClose: () => void;
   now?: Date;
@@ -44,6 +47,8 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onO
   const [writing, setWriting] = useState<string | null>(null);
   // on a narrow screen the ledger scrolls sideways: open it with this week's column in view
   const scroller = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const touch = useRef(false);
   useEffect(() => {
     const box = scroller.current, now = box?.querySelector<HTMLElement>("thead th.now");
     if (!box || !now) return;
@@ -59,7 +64,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onO
   };
 
   return (
-    <aside className="ledger-panel" aria-label={`${a.name} ledger`}>
+    <aside className="ledger-panel" id="ledger-panel" aria-label={`${a.name} ledger`} ref={panelRef}>
       <div className="lhead">
         <b className="lbl">[{a.name} · ledger]</b>
         <button className="btn sm" aria-label="Close the ledger" onClick={onClose}>×</button>
@@ -82,12 +87,16 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onO
           </thead>
           <tbody>
             {staff.map((p) => {
-              const first = p.name.split(" ")[0]!;
+              const first = shortName(p.name);
               return (
                 <tr key={p.id} data-person={p.id}>
                   <th className="who" scope="row">
                     {/* spec: P2-M4-07 — the house mark lights exactly this person's home on the map */}
-                    <button className="home-mark" aria-label={`Light ${first}'s home on the map`} onMouseEnter={() => onLight(p.id)} onMouseLeave={() => onLight(null)} onFocus={() => onLight(p.id)} onBlur={() => onLight(null)}>⌂</button>
+                    <button className="home-mark" aria-label={`Light ${first}'s home on the map`} aria-pressed={lit === p.id}
+                      // a touch fires mouseenter and click together: there the tap toggles instead of hover lighting
+                      onPointerDown={(e) => { touch.current = e.pointerType !== "mouse"; }}
+                      onMouseEnter={() => !touch.current && onLight(p.id)} onMouseLeave={() => !touch.current && onLight(null)}
+                      onClick={() => onLight(lit === p.id ? null : p.id)}>⌂</button>
                     <b>{p.name}</b>
                     <small>{p.role}</small>
                   </th>
@@ -118,7 +127,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, onO
       {writing && playing && (
         <div className="noteedit">
           <label className="lbl" htmlFor="note-text">Note on {staff.find((p) => p.id === writing)?.name.split(" ")[0]} · week {playing}</label>
-          <textarea id="note-text" autoFocus maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
+          <textarea id="note-text" autoFocus onKeyDown={(e) => e.key === "Escape" && setWriting(null)} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
           <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
             <button className="btn sm" onClick={() => setWriting(null)}>Cancel</button>
             <button className="btn sm primary" disabled={!draft.trim()} onClick={save}>Save note</button>

@@ -144,6 +144,7 @@ export function openSchool(g: Game, src: Source, accountId: string): Game {
 
 /** Tap a bubble on a person's strip: their words or survey answer, released this week. */
 export function tapItem(g: Game, src: Source, personId: string, itemId: string, now: Date = new Date()): Game {
+  if (g.closing) throw new Error("the sweep is closed");
   const item = releasedItems(src, personId, now).find((i) => i.id === itemId && i.week === g.week);
   if (!item || (item.kind !== "words" && item.kind !== "survey")) throw new Error("that bubble is not on screen");
   const key = `${personId}|${itemId}`;

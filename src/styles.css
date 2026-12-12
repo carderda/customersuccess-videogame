@@ -266,3 +266,13 @@ button:disabled{cursor:not-allowed}
   .ledger-panel thead th small{font-size:9px}
 }
 @media (max-width:700px){.ledger-panel thead th{font-size:10px;padding:3px 0 5px}}
+
+/* review fixes: phone ledger as a bottom sheet; the map stays in view above it */
+.strips .renewline{margin:0;align-self:flex-start;border:2px solid var(--ink);padding:3px 8px;background:#fff}
+.strips .swipehint{display:none}
+@media (max-width:1100px){
+  .mapwrap.withledger .ledger-panel{position:fixed;left:8px;right:8px;bottom:8px;max-height:52vh;overflow-y:auto;z-index:40;box-shadow:0 -4px 0 var(--ink),4px 4px 0 var(--ink)}
+  .mapwrap.withledger{padding-bottom:0}
+  .home{scroll-margin-top:90px}
+}
+@media (max-width:700px){ .strips .swipehint{display:block;margin:0 0 6px} }

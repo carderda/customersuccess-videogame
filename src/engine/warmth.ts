@@ -6,7 +6,7 @@ import type { Warmth, WeekItem } from "../domain/types";
 import { releasedItems } from "./term";
 
 export interface Evidence {
-  readonly kind: "words" | "survey" | "usage" | "steady";
+  readonly kind: "words" | "survey" | "usage" | "steady" | "earlier";
   /** what the player reads on hover */
   readonly text: string;
 }
@@ -57,6 +57,9 @@ export function warmthSeries(src: Source, personId: string, upTo: number, now: D
   const out: WarmthRead[] = [];
   let last: Warmth | undefined;
   let lastTasks: WeekItem[] = [];
+  /** the latest thing they said or answered, for context when this week has nothing direct */
+  let lastSaid: { week: number; text: string } | undefined;
+  const weeks = src.getTerm().weeks;
   for (let w = 1; w <= upTo; w++) {
     const items = all.filter((i) => i.week === w);
     const ev: Evidence[] = [];
@@ -68,8 +71,16 @@ export function warmthSeries(src: Source, personId: string, upTo: number, now: D
     const { up, down } = shifts(items, lastTasks);
     for (const s of up) ev.push({ kind: "usage", text: `moved onto the platform: ${s}` });
     for (const s of down) ev.push({ kind: "usage", text: `moved off: ${s}` });
+    const start = new Date(`${weeks.find((x) => x.n === w)?.start ?? "2000-01-01"}T00:00:00`).getTime();
+    const live = now.getTime() - start < 5 * 86_400_000;
     let warmth: Warmth | undefined;
-    if (direct.length) {
+    if (!items.length && live && last) {
+      // the week has only just started: nothing yet is not "no evidence"; last week's reading stands
+      warmth = last;
+      ev.push({ kind: "steady", text: `nothing yet this week (it started ${new Date(start).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}): last week ${last}` });
+    } else if (items.some((i) => i.kind === "quiet" && i.quiet === "no-logins") && !direct.length) {
+      // no logins and nothing said: work done off the platform tells us nothing about how they feel
+    } else if (direct.length) {
       // the latest words weigh most: average, ties broken toward the last thing said
       const avg = direct.reduce((a, d) => a + idx(d), 0) / direct.length;
       warmth = Number.isInteger(avg * 2) && !Number.isInteger(avg) ? direct[direct.length - 1] : LEVELS[Math.round(avg)];
@@ -81,12 +92,18 @@ export function warmthSeries(src: Source, personId: string, upTo: number, now: D
       if (cap && net > 0) next = Math.min(next, Math.max(idx(last), idx(cap)));
       if (cap && net < 0) next = Math.max(next, Math.min(idx(last), idx(cap)));
       warmth = LEVELS[Math.max(0, Math.min(2, next))];
-    } else if (items.some((i) => i.kind === "quiet" && i.quiet === "no-logins")) {
-      // no logins and nothing said: work done off the platform tells us nothing about how they feel
     } else if (items.some((i) => i.kind === "quiet" && i.quiet === "same-as-last") || tasks(items).length) {
       warmth = last ?? useLevel(items) ?? useLevel(lastTasks);
       if (warmth) ev.push({ kind: "steady", text: last ? `same use as last week, so still ${warmth}` : `uses the platform: ${describe(items)}` });
     }
+    // never a bare verdict: add what they did this week, and the last thing they said, up to 3 pieces
+    if (warmth) {
+      const use = describe(items);
+      if (use && ev.length < 3 && !ev.some((e) => e.text.includes(use))) ev.push({ kind: "usage", text: `this week: ${use}` });
+      if (ev.length < 3 && lastSaid && !direct.length) ev.push({ kind: "earlier", text: `last said (week ${lastSaid.week}): ${lastSaid.text}` });
+    }
+    const said = items.filter((i) => i.kind === "words" || i.kind === "survey").pop();
+    if (said) lastSaid = { week: w, text: said.kind === "words" ? `“${said.words!.text}”` : `survey ${said.survey!.score}/10` };
     if (tasks(items).length) lastTasks = items;
     if (warmth) last = warmth;
     out.push({ warmth, evidence: ev.slice(0, 3) });

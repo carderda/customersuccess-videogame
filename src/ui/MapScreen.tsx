@@ -50,6 +50,12 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
   // spec: P2-M4-07 — the school whose ledger is open beside the map, and the home its ⌂ lights
   const [ledgerOf, setLedgerOf] = useState<string | null>(null);
   const [lit, setLit] = useState<string | null>(null);
+  // on a narrow screen the ledger is a sheet over the bottom of the screen: bring a lit home into the part above it
+  useEffect(() => {
+    if (!lit || window.innerWidth >= 1100) return;
+    const el = document.querySelector<SVGGElement>(`.home[data-person="${lit}"]`);
+    el?.scrollIntoView?.({ block: "start", inline: "center", behavior: "smooth" });
+  }, [lit]);
 
   // Play: a whole day in about 70 seconds, looping back to the morning.
   const last = useRef(0);
@@ -185,6 +191,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
                 tabIndex={0}
                 aria-label={`${a.name}: ${w.lines.join(", ")}`}
                 aria-expanded={ledgerOf === s.id}
+                aria-controls={ledgerOf === s.id ? "ledger-panel" : undefined}
                 onClick={() => setLedgerOf(s.id)}
                 onKeyDown={key(() => setLedgerOf(s.id))}
                 onMouseMove={show}
@@ -304,6 +311,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
           notes={notes}
           onAddNote={onAddNote}
           onLight={setLit}
+          lit={lit}
           onOpen={canOpen ? () => onOpen(ledgerOf) : undefined}
           onClose={() => { setLedgerOf(null); setLit(null); }}
         />

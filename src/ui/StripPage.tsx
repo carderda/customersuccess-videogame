@@ -9,6 +9,8 @@ import { warmthOf } from "../engine/warmth";
 import { SchoolFactsBox } from "./SchoolFacts";
 import { Thermo } from "./Thermo";
 import { account, person, src, staffOf, TYPE_WORD } from "./world";
+import { shortName } from "./names";
+import { weeksToRenewal } from "../engine/school";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const TASK: Record<string, string> = { essays: "Essays", quizzes: "Quizzes", feedback: "Feedback", reports: "Report cards", "lesson-prep": "Lesson prep", "usage-review": "Usage review", "pd-planning": "PD planning" };
@@ -54,6 +56,10 @@ export function StripPage({ g, update, accountId, onBack, now = new Date() }: { 
       </div>
       <div className="tracks">
         <SchoolFactsBox accountId={accountId} week={week} risk={risk} />
+        {(() => {
+          const w = weeksToRenewal(src, a, week);
+          return <p className="renewline lbl" aria-label={w === undefined ? "renewal date unknown" : `${w} weeks to renewal`}>{w === undefined ? "renewal date ?" : w <= 0 ? "renewal due" : `renews in ${w} wk`}</p>;
+        })()}
       </div>
       <div className="skey" aria-hidden="true">
         <span className="chip ai">Task · AI</span> on the platform with AI
@@ -61,13 +67,14 @@ export function StripPage({ g, update, accountId, onBack, now = new Date() }: { 
         <span className="chip off">Task · off</span> off the platform
         <span className="bubk">“…”</span> tap to read what they said
       </div>
+      <p className="note swipehint" aria-hidden="true">Swipe a week sideways for Saturday and Sunday →</p>
       <div className="srows">
         {staff.map((p) => {
           const items = releasedItems(src, p.id, now).filter((i) => i.week === week);
           const cls = src.listClasses().find((c) => c.teacherId === p.id)?.name;
           const shown = items.find((i) => i.id === open[p.id]);
           const b = shown && balloon(shown);
-          const first = p.name.split(" ")[0]!;
+          const first = shortName(p.name);
           return (
             <div key={p.id} className="srow" data-person={p.id}>
               <div className="sname">

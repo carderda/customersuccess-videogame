@@ -61,3 +61,17 @@ describe("[P2-M4-04] [P2-M4-06] warmth joins the risk rules", () => {
     expect(riskOf(src, "wattle-creek", 8, END).score).toBeLessThan(0);
   });
 });
+
+describe("[P2-M4-06] review fixes", () => {
+  it("[P2-M4-06] Monday morning of a live week: nothing yet is not '?', last week's warmth stands", () => {
+    const mon = warmthOf(src, "dana", 7, new Date("2026-12-07T09:00:00"));
+    expect(mon.warmth).toBe("warm");
+    expect(mon.evidence[0]!.text).toMatch(/^nothing yet this week/);
+  });
+  it("[P2-M4-06] after week 1, a reading carries at least 2 pieces of evidence where any exist", () => {
+    let thin = 0, total = 0;
+    for (const id of Object.keys(arcs))
+      warmthSeries(src, id, 10, END).forEach((r, i) => { if (i > 0 && r.warmth) { total++; if (r.evidence.length < 2) thin++; } });
+    expect(thin / total).toBeLessThan(0.1);
+  });
+});

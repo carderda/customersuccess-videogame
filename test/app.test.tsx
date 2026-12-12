@@ -600,3 +600,21 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
     expect(document.querySelector(".ledger-panel tbody")!.textContent).not.toContain("Kestrel");
   });
 });
+
+describe("M4 PR 2 review fixes", () => {
+  it("[P2-M4-07] a title stays with the name: 'Light Mr Hale's home', and a tap on ⌂ toggles the light", () => {
+    render(<App />);
+    openLedger(/^Kestrel Bay College:/);
+    const mark = screen.getByRole("button", { name: "Light Mr Hale's home on the map" });
+    act(() => { fireEvent.pointerDown(mark, { pointerType: "touch" }); fireEvent.mouseEnter(mark); fireEvent.click(mark); });
+    expect([...document.querySelectorAll('.home[data-lit="yes"]')].map((h) => h.getAttribute("data-person"))).toEqual(["hale"]);
+    act(() => fireEvent.click(mark));
+    expect(document.querySelectorAll('.home[data-lit="yes"]')).toHaveLength(0);
+  });
+  it("[P2-M4-05] the school page says how many weeks to renewal", () => {
+    render(<App />);
+    skipTo(7);
+    openSchool(/^Kestrel Bay College:/);
+    expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
+  });
+});
