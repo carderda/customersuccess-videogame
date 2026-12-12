@@ -26,7 +26,7 @@ export function WeekBar({ log, current, started, onChoose }: {
   const next = term.weeks.find((w) => w.n === current + 1);
   return (
     <section className="weeks" aria-label="Weeks of the term">
-      <div className="legend lbl">[{term.name} · week {log.playing ?? current} of {term.weeks.length}]</div>
+      <div className="legend lbl">[{term.name} · {current < 1 ? `starts ${dayOf(term.weeks[0]!.start)}` : `week ${log.playing ?? current} of ${term.weeks.length}`}]</div>
       <ol className="wkrow" ref={rowRef}>
         {term.weeks.map((w) => {
           const done = log.done[w.n];
