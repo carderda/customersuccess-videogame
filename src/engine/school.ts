@@ -137,8 +137,42 @@ export interface RiskRead {
 
 const levelOf = (score: number): Risk => (score >= 4 ? "high" : score >= 2 ? "medium" : "low");
 
+const RANK: Record<Risk, number> = { low: 0, medium: 1, high: 2 };
+const LEVELS: readonly Risk[] = ["low", "medium", "high"];
+
+/** Risk reads are pure in (source, school, week, release time): keep them, since the map asks every frame and each week needs the one before. */
+const cache = new WeakMap<Source, Map<string, RiskRead>>();
+
 // spec: P2-M4-04 — risk is worked out each week from the signals, not read from the seed.
+// Risk rises as soon as the signals say so, but eases one level a week at most: fire dies down to smoke before it goes out,
+// so the map never flips from high to low with nothing on screen to explain it (review round 2, 12 Dec 2026).
 export function riskOf(src: Source, accountId: string, week: number, now: Date): RiskRead {
+  let m = cache.get(src);
+  if (!m) cache.set(src, (m = new Map()));
+  if (m.size > 2000) m.clear();
+  const key = `${accountId}|${week}|${Math.floor(now.getTime() / 60_000)}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  const raw = rawRisk(src, accountId, week, now);
+  const a = src.listAccounts().find((x) => x.id === accountId)!;
+  const before: Risk = week <= 1 ? a.attributes.risk : riskOf(src, accountId, week - 1, now).level;
+  // week 1 has nothing to compare yet: it is exactly the risk the school was handed over with (SPEC CHANGE 2026-12-12)
+  const floor = week <= 1 ? RANK[before] : RANK[before] - 1;
+  let out = raw;
+  if (week <= 1 ? raw.level !== before : RANK[raw.level] < floor) {
+    const level = LEVELS[floor]!;
+    const why = week <= 1 ? `handed over as ${before} risk` : `easing from ${before} last week`;
+    const reasons = [why, ...raw.watch];
+    if (reasons.length < 2) reasons.push(raw.context);
+    out = { level, score: raw.score, reasons: reasons.slice(0, 2), watch: raw.watch, context: raw.context };
+  }
+  const result = { level: out.level, score: out.score, reasons: out.reasons };
+  m.set(key, result);
+  return result;
+}
+
+/** This week's signals alone. `watch` holds what pushes risk up even when the level is low. */
+function rawRisk(src: Source, accountId: string, week: number, now: Date): RiskRead & { watch: string[]; context: string } {
   const a = src.listAccounts().find((x) => x.id === accountId)!;
   const f = schoolFacts(src, accountId, week, now);
   const parts: [number, string][] = [];
@@ -167,14 +201,18 @@ export function riskOf(src: Source, accountId: string, week: number, now: Date):
   let level = levelOf(score);
   // An unknown signer close to (or with no) renewal date is never low.
   if (!f.signer && (w === undefined || w <= 10) && level === "low") level = "medium";
-  // Week 1 has no usage to compare: it is exactly the risk the school was handed over with (SPEC CHANGE 2026-12-12).
-  if (week <= 1) level = a.attributes.risk;
-
-  const reasons = parts.filter(([p]) => p > 0).sort((x, y) => y[0] - x[0]).map(([, why]) => why);
-  if (level !== "low") {
-    if (week <= 1) reasons.unshift(`handed over as ${a.attributes.risk} risk`);
+  const up = parts.filter(([p]) => p > 0).sort((x, y) => y[0] - x[0]).map(([, why]) => why);
+  const down = parts.filter(([p]) => p < 0).map(([, why]) => why);
+  const watch = up.map((why) => `watch: ${why}`);
+  let reasons: string[];
+  if (level === "low") {
+    // the "why" must argue for the label: what keeps it low, then what to keep an eye on
+    reasons = [...(down.length ? down : ["no warning signs add up"]), ...watch].slice(0, 2);
+  } else {
+    reasons = [...up];
     const context = [f.trend ? `usage ${f.trend}` : "first week: nothing to compare yet", w === undefined ? "renewal date unknown" : `renews in ${w} wks`];
     for (const c of context) if (reasons.length < 2 && !reasons.includes(c)) reasons.push(c);
   }
-  return { level, score, reasons: reasons.slice(0, 2) };
+  const context = f.trend ? `usage ${f.trend}` : "first week: nothing to compare yet";
+  return { level, score, reasons: reasons.slice(0, 2), watch: watch.slice(0, 1), context };
 }

@@ -51,12 +51,27 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
   const [ledgerOf, setLedgerOf] = useState<string | null>(null);
   // the ledger pops up over the half of the map away from the school, so the school stays in sight
   const [ledgerSide, setLedgerSide] = useState<"left" | "right">("right");
+  // the school that opened the ledger: focus goes back to it when the ledger closes
+  const opener = useRef<HTMLElement | SVGElement | null>(null);
   const openLedger = (id: string, el: Element) => {
+    opener.current = el as SVGElement;
+    setTip(null); // the school's hover card would sit under the ledger (and stick after a tap on touch)
     const r = el.getBoundingClientRect(), box = boxRef.current?.getBoundingClientRect();
     setLedgerSide(box && r.left + r.width / 2 > box.left + box.width / 2 ? "left" : "right");
     setLedgerOf(id);
   };
-  const closeLedger = () => { setLedgerOf(null); setLit(null); };
+  const closeLedger = (refocus = false) => {
+    setLedgerOf(null);
+    setLit(null);
+    if (refocus) (opener.current as HTMLElement | null)?.focus?.();
+  };
+  // Escape closes the ledger and puts focus back on its school
+  useEffect(() => {
+    if (!ledgerOf) return;
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !(e.target as Element).closest?.("textarea")) closeLedger(true); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ledgerOf]);
   const [lit, setLit] = useState<string | null>(null);
   // on a narrow screen the ledger is a sheet over the bottom of the screen: bring a lit home into the part above it
   useEffect(() => {
@@ -189,7 +204,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
             const tag = label === "risk" ? RISK_WORD[risk].toUpperCase() : label === "type" ? TYPE_WORD[a.attributes.institutionType].toUpperCase() : null;
             const staff = staffCount(s.id), done = staff.filter((h) => played(h.personId)).length;
             const w = schoolWords(s.id);
-            const show = () => setTip({ kind: "school", id: s.id, x: s.x, y: s.y - 50, below: s.y + 86 });
+            const show = () => { if (ledgerOf !== s.id) setTip({ kind: "school", id: s.id, x: s.x, y: s.y - 50, below: s.y + 86 }); };
             return (
               <g
                 key={s.id}
@@ -323,7 +338,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
           onLight={setLit}
           lit={lit}
           onOpen={canOpen ? () => onOpen(ledgerOf) : undefined}
-          onClose={closeLedger}
+          onClose={() => closeLedger(true)}
         />
         </div>
       )}
