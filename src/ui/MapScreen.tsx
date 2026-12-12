@@ -1,7 +1,10 @@
 // spec: P2-M2-01, P2-M2-02, P2-M2-03, P2-M2-04, P2-M4-07
 // The living town: the hub of the town sweep. A clock you drag or play, every school and staff home; a school opens its ledger beside the map.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { canFinish, riskFor, type Game } from "../engine/game";
+import { riskFor, type Game } from "../engine/game";
+import type { MoveKind, Plans } from "../engine/moves";
+import type { Warmth } from "../domain/types";
+import { isUnderstood } from "../engine/weekly";
 import type { Notes } from "../engine/notes";
 import type { WeekLog } from "../engine/weeks";
 import { Ledger } from "./Ledger";
@@ -24,7 +27,7 @@ const UTES = ["#c2412d", "#2f5d8a", "#e0b43a", "#4f7a3a"];
  *  `y` is the point just above the thing; `below` the point just under it, used near the top edge. */
 type Tip = { kind: "home" | "school"; id: string; x: number; y: number; below: number } | null;
 
-export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote, canOpen }: {
+export function MapScreen({ g, onOpen, t, setT, log, notes, onAddNote, canOpen, plans = {}, onLogPlan }: {
   g: Game;
   /** open a school's page of strips */
   onOpen: (accountId: string) => void;
@@ -33,7 +36,9 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
   log: WeekLog;
   notes: Notes;
   onAddNote: (personId: string, text: string) => void;
-  onFinish: () => void;
+  /** spec: P2-M4-08 — moves and bets, logged from the ledger */
+  plans?: Plans;
+  onLogPlan?: (accountId: string, p: { move?: MoveKind; targetId?: string; text?: string; bets: Record<string, Warmth> }) => void;
   /** the clock lives in App so it survives a visit to a school's page */
   t: number;
   setT: (t: number | ((t: number) => number)) => void;
@@ -109,6 +114,7 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
 
   const night = nightAt(t);
   const played = (id: string) => g.sweep.visited.has(id);
+  const understood = (aid: string) => log.playing !== undefined && g.week === log.playing && isUnderstood(src, g, plans, aid);
   const staffCount = (aid: string) => town.homes.filter((h) => h.accountId === aid);
 
   // spec: P2-M3-02, P2-M3-03 — contact on file, and what the player found here
@@ -245,6 +251,13 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
                     <text x={41} y={-9} textAnchor="middle" className="tagt">{tag}</text>
                   </g>
                 )}
+                {/* spec: P2-M4-10 — understood this week: a stamp on the sign; risk marks stay as they are */}
+                {understood(s.id) && (
+                  <g className="stamp" data-understood="yes" transform="translate(-10 -12) rotate(-8)">
+                    <rect x={0} y={0} width={74} height={17} fill="#fff" stroke="#14161a" strokeWidth={2} />
+                    <text x={37} y={12.5} textAnchor="middle" className="stampt">✓ UNDERSTOOD</text>
+                  </g>
+                )}
                 <g className="count" aria-hidden="true">
                   <rect x={74} y={54} width={30} height={15} fill={done === staff.length ? "#14161a" : "#fff"} stroke="#14161a" strokeWidth={1.5} />
                   <text x={89} y={65} textAnchor="middle" className="cnt" fill={done === staff.length ? "#fff" : "#14161a"}>{done}/{staff.length}</text>
@@ -338,6 +351,9 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
           onLight={setLit}
           lit={lit}
           onOpen={canOpen ? () => onOpen(ledgerOf) : undefined}
+          plans={plans}
+          opened={staffCount(ledgerOf).some((h) => played(h.personId))}
+          onLogPlan={onLogPlan && g.week && log.playing === g.week ? (p) => onLogPlan(ledgerOf, p) : undefined}
           onClose={() => closeLedger(true)}
         />
         </div>
@@ -345,8 +361,8 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
       </div>
 
       <div className="tfoot">
-        <div className="tkey">
-          <span className="lbl">[Key]</span>
+        <details className="tkey">
+          <summary className="lbl">[Key] what the marks on the map mean</summary>
           <ul data-testid="map-key">
             <li data-key="school"><Svg inline html={`<svg width="40" height="22"><rect x="6" y="1" width="28" height="13" fill="#dfe6ea" stroke="#14161a" stroke-width="1.5"/><rect x="13" y="5" width="14" height="9" fill="#b5523a"/><rect x="6" y="14" width="28" height="7" fill="#fff" stroke="#14161a" stroke-width="1.2"/><path d="M10 17.5H30" stroke="#14161a" stroke-width="1.4"/></svg>`} />School and its sign: click for its ledger</li>
             <li data-key="home"><Svg inline html={`<svg width="40" height="22"><path d="M10 9L20 2L30 9Z" fill="#8a5a3a" stroke="#14161a" stroke-width="1.2"/><rect x="12" y="9" width="16" height="9" fill="#efe6d2" stroke="#14161a" stroke-width="1.2"/><rect x="14" y="11" width="5" height="4" fill="#f3dc8a" stroke="#14161a" stroke-width=".8"/></svg>`} />A teacher's or admin's home, with their surname</li>
@@ -368,16 +384,9 @@ export function MapScreen({ g, onOpen, onFinish, t, setT, log, notes, onAddNote,
             <li data-key="dirt"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#c98b4f" stroke-width="7"/><path d="M0 11H40" stroke="#dba46c" stroke-width="2" stroke-dasharray="3 7"/></svg>`} />Dirt track</li>
             <li data-key="scenery"><Svg inline html={`<svg width="40" height="22"><rect width="13" height="22" fill="#4f6d8a"/><rect x="13" width="14" height="22" fill="#9aa88a"/><rect x="27" width="13" height="22" fill="#8a6248"/><circle cx="20" cy="11" r="4" fill="#5d7a4f"/></svg>`} />Scenery only: sea, paddocks, scrub, red dirt, wheel tracks</li>
             <li data-key="highway"><Svg inline html={`<svg width="40" height="22"><path d="M0 11H40" stroke="#46474a" stroke-width="14"/><path d="M0 11H40" stroke="#f2d04a" stroke-width="2" stroke-dasharray="8 6"/></svg>`} />Highway</li>
+            <li data-key="understood"><Svg inline html={`<svg width="40" height="22"><rect x="1" y="4" width="38" height="14" fill="#fff" stroke="#14161a" stroke-width="1.5" transform="rotate(-6 20 11)"/><text x="20" y="14" text-anchor="middle" font-family="JetBrains Mono" font-size="6.5" font-weight="700" transform="rotate(-6 20 11)">✓ UNDERST.</text></svg>`} />Understood this week: strips read, off-platform bubbles tapped, a move logged</li>
           </ul>
-        </div>
-        <div className="tdone">
-          <span className="lbl">[Progress]</span>
-          <div className="bar" role="progressbar" aria-label="Teachers and admins seen" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-          <span className="note">{g.sweep.visited.size} of {town.homes.length} seen · {pct}%</span>
-          <button className="btn primary" disabled={!canFinish(g)} title={canFinish(g) ? "Write your closing note" : "Open at least one school first"} onClick={onFinish}>
-            Finish: closing note <Svg inline html={lineIcon("arrow", 18)} />
-          </button>
-        </div>
+        </details>
       </div>
     </section>
   );

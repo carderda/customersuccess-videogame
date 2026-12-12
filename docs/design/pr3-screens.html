@@ -1,0 +1,228 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>P2-M4 PR 3 · move, opener, digest</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=STIX+Two+Text:wght@400;700&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box}
+:root{--ink:#14161a;--acc:#e8590c;--mono:'JetBrains Mono',ui-monospace,monospace;--grey:#6b685d;--line:#d6d2c2}
+body{margin:0;padding:24px;background:#f3f1e8 radial-gradient(#cfcbb8 1px,transparent 1px) 0 0/16px 16px;font-family:'STIX Two Text',Georgia,serif;color:var(--ink)}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1{font:700 14px var(--mono);letter-spacing:.12em;margin:0} .lede{margin:6px 0 0;font-size:16px;max-width:880px}
+.screen{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.screen>header{grid-column:1/-1;border-top:3px solid var(--ink);padding-top:10px}
+.screen>header h2{font:700 13px var(--mono);letter-spacing:.1em;margin:0} .screen>header p{margin:4px 0 0;font-size:15px;max-width:880px}
+.dirs{display:flex;flex-direction:column;gap:28px;min-width:0}
+.today{position:sticky;top:12px;min-width:0} .today b{font:700 11px var(--mono);letter-spacing:.08em;display:block;margin-bottom:6px;color:var(--grey)} .today img{width:100%;border:2px solid var(--grey);display:block;background:#fff} .today p{font:11px/1.45 var(--mono);color:var(--grey);margin:6px 0 0}
+.opt{background:#fff;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:22px 16px 14px;position:relative;min-width:0}
+.opt>h3{position:absolute;top:-12px;left:12px;margin:0;font:700 12px var(--mono);letter-spacing:.1em} .opt>h3 span{background:var(--ink);color:#fff;padding:3px 8px}
+.cap{margin:0 0 12px;font-size:15px} .pro{font:12px/1.5 var(--mono);margin:12px 0 0;color:#3a3c40} .pro b{color:var(--ink)}
+.lbl{font:700 11px var(--mono);letter-spacing:.08em}
+.small{font:11px var(--mono);color:var(--grey)}
+.box{border:2px solid var(--ink);padding:14px 10px 10px;position:relative;background:#fff;min-width:0} .box>.legend{position:absolute;top:-9px;left:8px;background:#fff;padding:0 4px;font:700 11px var(--mono);letter-spacing:.08em}
+.btn{font:15px 'STIX Two Text',Georgia,serif;border:2px solid var(--ink);background:#fff;padding:5px 12px;box-shadow:3px 3px 0 var(--ink);display:inline-block;white-space:nowrap}
+.btn.pri{background:var(--ink);color:#fff;box-shadow:3px 3px 0 var(--acc)} .btn.dis{border-style:dashed;color:#9a978a;box-shadow:none;border-color:#9a978a}
+.pick{font:12px var(--mono);border:2px solid var(--ink);padding:4px 8px;background:#fff;display:inline-block;white-space:nowrap}
+.pick.on{background:var(--acc);color:#fff;font-weight:700;transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.t{display:inline-block;vertical-align:middle;line-height:0}
+table.lg{border-collapse:collapse;width:100%;background:#fff;table-layout:fixed}
+.lg th{font:700 10px/1.2 var(--mono);text-align:center;padding:3px 2px 5px;border-bottom:2px solid var(--ink);vertical-align:bottom} .lg th small{display:block;font-weight:400}
+.lg th.now{color:var(--acc)} .lg th.next{color:#3a3c40}
+.lg td{border:1px solid var(--line);text-align:center;vertical-align:middle;padding:4px 2px}
+.lg td.who{text-align:left;font:11px var(--mono);padding:4px 6px} .lg td.who b{display:block}
+.lg td.now{background:#fff7f0;box-shadow:inset 0 0 0 2px var(--acc)} .lg td.next{background:#fbfaf6}
+.lg td.skip{background:repeating-linear-gradient(90deg,#f4f2ea 0 6px,#fbfaf6 6px 7px)}
+.w3{display:inline-flex;gap:2px} .w3 i{font:10px var(--mono);font-style:normal;border:1.5px solid var(--ink);padding:0 3px;background:#fff} .w3 i.on{background:var(--ink);color:#fff}
+.line{border:none;border-bottom:2px solid var(--ink);font:15px 'STIX Two Text',Georgia,serif;padding:3px 0;width:100%;color:var(--grey)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.rad{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px} .rad:last-child{border-bottom:none} .rad .o{width:14px;height:14px;border:2px solid var(--ink);border-radius:50%;flex:none;margin-top:3px} .rad .o.on{background:var(--acc);box-shadow:inset 0 0 0 2px #fff} .rad small{display:block;font:11px var(--mono);color:var(--grey)}
+.prow{display:grid;grid-template-columns:110px auto minmax(0,1fr);gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)} .prow:last-child{border-bottom:none} .prow b{font:700 11px var(--mono)} .prow small{font:11px var(--mono);color:var(--grey)}
+/* email */
+.mail{border:1px solid #b9b6aa;background:#fff;font:13px/1.4 -apple-system,Segoe UI,Helvetica,Arial,sans-serif} .mail .bar{background:#f0efe9;border-bottom:1px solid #d9d6ca;padding:6px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mail .chip{border:1px solid #b9b6aa;border-radius:12px;padding:1px 9px;font-size:12px;background:#fff} .mail .chip.on{background:#14161a;color:#fff;border-color:#14161a}
+.mail .hd{padding:6px 12px;border-bottom:1px solid #ecebe4;color:#555} .mail .hd b{color:#222;font-weight:600}
+.mail .bd{padding:10px 12px;color:#222;min-height:74px} .mail .ft{border-top:1px solid #ecebe4;padding:8px 12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:#555}
+.mail .reply{margin:0 12px 10px 28px;border-left:3px solid #c9c6ba;padding:4px 10px;color:#444;font-size:12px}
+/* opener */
+.wk{display:flex;gap:4px} .wk span{border:2px solid var(--ink);font:9px/1.2 var(--mono);padding:3px 5px;flex:1;background:#fff} .wk span.on{background:var(--acc);color:#fff;border-color:var(--acc)} .wk span.fut{border-color:#c9c6ba;color:#9a978a;background:repeating-linear-gradient(135deg,#fff 0 4px,#f1efe6 4px 8px)}
+.tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:start;align-self:start} .tally div{border:2px solid var(--ink);padding:4px 6px;background:#fff} .tally b{display:block;font:700 18px var(--mono)} .tally small{font:10px var(--mono);color:var(--grey)} .tally em{font:10px var(--mono);font-style:normal}
+.up{color:#1f7a3d} .dn{color:#b3261e}
+.mapfake{height:150px;border:2px solid var(--ink);background:linear-gradient(90deg,#d9d7cf 0 42%,#dfe6c8 42% 72%,#e7c59a 72%);position:relative;overflow:hidden}
+.mapfake .sch{position:absolute;width:62px;height:40px;border:2px solid var(--ink);background:#fff;font:8px var(--mono);text-align:center;padding-top:26px}
+.mapfake .home{position:absolute;font:9px var(--mono);background:#fff;border:1.5px solid var(--ink);padding:0 3px}
+.mapfake .tag{position:absolute;font:10px var(--mono);background:#fff;border:1.5px dashed var(--ink);padding:1px 5px;white-space:nowrap}
+.mapfake .zone{position:absolute;bottom:6px;font:700 10px var(--mono);border:2px solid var(--ink);background:#fff;padding:1px 6px;letter-spacing:.06em}
+.fold{font:10px var(--mono);color:var(--grey)}
+.paper{background:#fdfcf7;border:2px solid var(--ink);padding:14px 18px}
+.mast{text-align:center;border-bottom:3px double var(--ink);padding-bottom:6px;margin-bottom:10px} .mast b{font:700 26px 'STIX Two Text',Georgia,serif;letter-spacing:.04em;display:block} .mast small{font:10px var(--mono);letter-spacing:.12em}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px} .cols h4{font:700 20px/1.15 'STIX Two Text',Georgia,serif;margin:0 0 6px} .cols p{margin:0 0 6px;font-size:14px}
+.side{border-left:2px solid var(--ink);padding-left:12px} .side .lbl{display:block;margin-bottom:6px}
+/* digest */
+.sec{font-size:14px} .sec table{border-collapse:collapse;width:100%} .sec td{border-bottom:1px solid var(--line);padding:4px 4px;vertical-align:middle} .sec td.n{font:11px var(--mono);white-space:nowrap}
+.pat{font-size:14px;margin:0 0 6px} .pat small{display:block;font:11px var(--mono);color:var(--grey)}
+.memo{background:#fff;border:2px solid var(--ink);padding:0} .memo .mh{display:grid;grid-template-columns:90px 1fr;font:12px/1.6 var(--mono);padding:10px 16px;border-bottom:2px solid var(--ink)} .memo .mh span{color:var(--grey)}
+.mrow{display:grid;grid-template-columns:96px minmax(0,1fr);border-bottom:1px solid var(--line)} .mrow:last-child{border-bottom:none}
+.route{padding:10px 8px;border-right:2px solid var(--ink);display:flex;flex-direction:column;gap:4px;background:#fbfaf6} .route i{font:700 9px var(--mono);font-style:normal;border:1.5px solid var(--ink);padding:1px 4px;text-align:center;background:#fff} .route i.off{border-style:dashed;color:#b3b0a4;border-color:#c9c6ba}
+.mbody{padding:10px 14px;font-size:14px} .mbody h5{font:700 11px var(--mono);letter-spacing:.08em;margin:0 0 6px} .mbody p{margin:0 0 4px}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.board{position:relative;height:300px;border:2px solid var(--ink);background:#3d4250;overflow:hidden}
+.board .s{position:absolute;background:#fff;border:2px solid var(--ink);font:9px var(--mono);padding:4px 6px;width:110px;box-shadow:3px 3px 0 #14161a}
+.board .s b{display:block;font-size:10px} .board .s em{display:block;font-style:normal;color:#b3261e}
+.board svg{position:absolute;inset:0}
+.board .pl{position:absolute;font:10px var(--mono);background:#f3e7c4;border:1.5px solid var(--ink);padding:2px 6px;max-width:210px}
+.lock{border:2px dashed #9a978a;color:var(--grey);padding:8px;font:11px var(--mono);text-align:center}
+.reco{background:#fff;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--acc);padding:14px 16px;font-size:15px} .reco ol{margin:6px 0 0;padding-left:20px} .reco li{margin:0 0 4px}
+@media (max-width:1000px){.screen{grid-template-columns:1fr}.today{position:static;max-width:520px}.two,.cols{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><h1>[P2-M4 PR 3 · THE CSM'S WEEK: MOVE, OPENER, DIGEST]</h1>
+<p class="lede">Three screens are new in PR 3, and each gets three directions: <b>A</b> sits closest to what you've liked, <b>B</b> stretches the form, and <b>C</b> is a wildcard that breaks one signal on purpose. Proposed is on the left and today is on the right. Sample: Kestrel Bay College, week 3 into 4, with real lines from the term script. Thermometers: <span class="t" data-w="c"></span> cool, <span class="t" data-w="m"></span> mixed, <span class="t" data-w="w"></span> warm, <span class="t" data-w="?"></span> no evidence, <span class="t" data-bet="w"></span> your bet (dashed).</p></header>
+
+<!-- ============ 1 MOVE + BETS ============ -->
+<section class="screen"><header><h2>[1 · YOUR MOVE AND BETS · P2-M4-08]</h2><p><b>Job:</b> you've read a school's week; now step back as the CSM, pick one move (or write your own) and say how each person will feel next week. <b>Your state:</b> just finished reading the strips, holding a hunch, and you don't want a quiz.</p></header>
+<div class="dirs">
+
+<div class="opt"><h3><span>[A · NEXT WEEK'S COLUMN IN THE LEDGER]</span></h3>
+<p class="cap">The ledger grows one column for next week. You set each person's bet in their own row, and next week the real thermometer fills in beside your dashed line. Your move goes under the table.</p>
+<table class="lg"><colgroup><col style="width:150px"><col><col><col><col style="width:150px"></colgroup>
+<thead><tr><th style="text-align:left">[KESTREL · LEDGER]</th><th>W1<small>Oct 26</small></th><th>W2<small>Nov 2</small></th><th class="now">W3<small>this week</small></th><th class="next">W4 · your bet<small>Nov 9</small></th></tr></thead>
+<tbody>
+<tr><td class="who"><b>Dana Whitlow</b>teacher</td><td><span class="t" data-w="c"></span></td><td><span class="t" data-w="m"></span></td><td class="now"><span class="t" data-w="m"></span></td><td class="next"><span class="t" data-bet="w"></span> <span class="w3"><i>cool</i><i>mixed</i><i class="on">warm</i></span></td></tr>
+<tr><td class="who"><b>Priya Anand</b>teacher</td><td><span class="t" data-w="c"></span></td><td><span class="t" data-w="c"></span></td><td class="now"><span class="t" data-w="c"></span></td><td class="next"><span class="t" data-bet="c"></span> <span class="w3"><i class="on">cool</i><i>mixed</i><i>warm</i></span></td></tr>
+<tr><td class="who"><b>Callum Reyes</b>teacher</td><td><span class="t" data-w="c"></span></td><td><span class="t" data-w="m"></span></td><td class="now"><span class="t" data-w="m"></span></td><td class="next"><span class="t" data-bet=""></span> <span class="w3"><i>cool</i><i>mixed</i><i>warm</i></span></td></tr>
+<tr><td class="who"><b>Mr Hale</b>admin · signer</td><td><span class="t" data-w="w"></span></td><td><span class="t" data-w="w"></span></td><td class="now"><span class="t" data-w="m"></span></td><td class="next"><span class="t" data-bet="m"></span> <span class="w3"><i>cool</i><i class="on">mixed</i><i>warm</i></span></td></tr>
+</tbody></table>
+<div class="box" style="margin-top:16px"><span class="legend">[YOUR MOVE · WEEK 3]</span>
+<div class="row"><span class="pick on">Book a check-in</span><span class="pick">Offer a training</span><span class="pick">Send a guide</span><span class="pick">Escalate to the signer</span><span class="pick">Wait</span><span class="small">with</span><span class="pick">Dana ▾</span></div>
+<div class="row" style="margin-top:10px"><input class="line" style="flex:1;min-width:200px" value="or in your own words: ask Dana which essay rubric she'd trust the AI with"><span class="btn pri">Log move and bets</span></div>
+<p class="small" style="margin:8px 0 0">Once you log it, it's final. Next week you'll see your dashed line beside what happened, and Dana's reply. There's no score.</p></div>
+<p class="pro"><b>+</b> The bet sits where it gets checked, so there's nothing new to learn. <b>+</b> Uses the ledger and thermometer you already picked. <b>−</b> The ledger is a popup on the map, but the move belongs after reading the strips on the school page, so the ledger would also have to show there. <b>−</b> At iPad portrait the five move buttons wrap to two lines.</p></div>
+
+<div class="opt"><h3><span>[B · CALL-PLANNING SHEET AT THE FOOT OF THE SCHOOL PAGE]</span></h3>
+<p class="cap">Borrowed from a paper call-planning sheet: one boxed form under the strips you just read. Part 1 is the move, with a line on what each one means. Part 2 has one row per person. This doesn't reuse the ledger grid.</p>
+<div class="two">
+<div class="box"><span class="legend">[1 · MOVE]</span>
+<div class="rad"><span class="o on"></span><div>Book a check-in <span class="pick" style="padding:0 6px">Dana ▾</span><small>20 minutes, on their calendar</small></div></div>
+<div class="rad"><span class="o"></span><div>Offer a training<small>a PD slot for the staff</small></div></div>
+<div class="rad"><span class="o"></span><div>Send a guide<small>a how-to for the task they do by hand</small></div></div>
+<div class="rad"><span class="o"></span><div>Escalate to the signer<small>Mr Hale, about the contract</small></div></div>
+<div class="rad"><span class="o"></span><div>Wait<small>see what next week brings</small></div></div>
+<input class="line" style="margin-top:8px" value="In your own words (optional, or instead)"></div>
+<div class="box"><span class="legend">[2 · NEXT WEEK I EXPECT…]</span>
+<div class="prow"><b>Dana</b><span class="t" data-w="m"></span><span class="w3"><i>cool</i><i>mixed</i><i class="on">warm</i> <small>&nbsp;was mixed</small></span></div>
+<div class="prow"><b>Priya</b><span class="t" data-w="c"></span><span class="w3"><i class="on">cool</i><i>mixed</i><i>warm</i> <small>&nbsp;was cool</small></span></div>
+<div class="prow"><b>Callum</b><span class="t" data-w="m"></span><span class="w3"><i>cool</i><i>mixed</i><i>warm</i> <small>&nbsp;was mixed</small></span></div>
+<div class="prow"><b>Mr Hale</b><span class="t" data-w="m"></span><span class="w3"><i>cool</i><i class="on">mixed</i><i>warm</i> <small>&nbsp;was mixed</small></span></div>
+<p class="small" style="margin:8px 0 0">1 still to bet on</p></div></div>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><span class="small">Final once logged, with no score</span><span class="btn dis">Log for week 3</span></div>
+<p class="pro"><b>+</b> It sits right where you finish reading, in the order you'd think: what I'll do, then what I expect. <b>+</b> Each move says what it means, so a new CSM isn't guessing. <b>−</b> Bets live here but are checked in the ledger, so two places show the same bet. <b>−</b> This is the tallest of the three; on a laptop it sits below the fold of the school page.</p></div>
+
+<div class="opt"><h3><span>[C · WILDCARD: WRITE IT AS THE EMAIL]</span></h3>
+<p class="cap">Borrowed from the CSM's real tool, the mail client. A move chip drafts the actual message, and next week the person's reaction arrives as a reply in this thread. <b>Breaks:</b> the notebook look, since this screen looks like real software on purpose. <b>Why it might win:</b> CS work happens in email, and a reply makes cause and effect obvious.</p>
+<div class="mail"><div class="bar"><span class="chip on">Check-in</span><span class="chip">Training</span><span class="chip">Guide</span><span class="chip">Escalate</span><span class="chip">Wait (note to self)</span></div>
+<div class="hd"><b>To:</b> Dana Whitlow &nbsp;·&nbsp; <b>Subject:</b> 20 minutes on essay marking?</div>
+<div class="bd">Hi Dana, I noticed you're still marking essays by hand late at night. Could we find 20 minutes this week to look at one rubric together? <span style="color:#999">(you can edit this, or clear it and write your own)</span></div>
+<div class="ft"><b style="color:#222">I expect next week:</b> Dana <span class="t" data-bet="w"></span> · Priya <span class="t" data-bet="c"></span> · Callum <span class="t" data-bet=""></span> · Hale <span class="t" data-bet="m"></span><span style="margin-left:auto" class="btn pri">Send (final)</span></div>
+<div class="reply"><b>Week 4 · Dana replied:</b> "Thursday works. Bring the 11th-grade rubric, not the sample one." <span class="t" data-w="w"></span> <span class="t" data-bet="w"></span></div></div>
+<p class="pro"><b>+</b> Practising the real skill, writing the outreach, is the most useful thing the game could teach. <b>+</b> Reactions have an obvious home. <b>−</b> It drifts toward a writing test: you could feel judged on your email. <b>−</b> "Wait" doesn't fit an email. <b>−</b> It's off-brand next to the notebook screens.</p></div>
+</div>
+<aside class="today"><b>TODAY (NEAREST SCREEN)</b><img src="pr3-today-closing.png" alt="today's closing note"><p>There's no move or bet today. At the end of the week there's one closing note ("What did you notice?"), then the game's suggestions.</p></aside>
+</section>
+
+<!-- ============ 2 OPENER ============ -->
+<section class="screen"><header><h2>[2 · WEEK OPENER · P2-M4-09]</h2><p><b>Job:</b> start a week by remembering what you expected and seeing what moved across town, then get going. <b>Your state:</b> coming back after days away and needing to re-orient fast. <b>Rule:</b> Finish stays visible at 1280×800. The opener lists your bets but not their results: those show when you open the school, the same way this week's thermometer waits until you open it.</p></header>
+<div class="dirs">
+
+<div class="opt"><h3><span>[A · ONE BAND BETWEEN THE WEEKS AND THE MAP]</span></h3>
+<p class="cap">A single boxed band above the map shows your open bets on the left and the town's week in four tallies on the right. Finish moves up into the week bar so it never scrolls away. The key folds into one line.</p>
+<div class="wk"><span>W1 Oct 26<br>played</span><span>W2 Nov 2<br>played</span><span>W3 Nov 9<br>played</span><span class="on">W4 Nov 16<br>playing</span><span>W5 Nov 23<br>open</span><span class="fut">W6<br>—</span><span class="pick" style="flex:none;align-self:center;font-size:11px">Finish week 4 · 2 of 6 schools</span></div>
+<div class="box" style="margin-top:14px"><span class="legend">[WEEK 4 · WHAT YOU EXPECTED · WHAT MOVED]</span>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px">
+<div style="font-size:14px">
+<div class="row" style="margin-bottom:4px"><span class="t" data-bet="w"></span>Dana to warm up after the check-in <span class="small">· Kestrel</span></div>
+<div class="row" style="margin-bottom:4px"><span class="t" data-bet="c"></span>Priya to stay cool <span class="small">· Kestrel</span></div>
+<div class="row"><span class="t" data-bet="m"></span>June to hold at mixed after the guide <span class="small">· Harlow</span></div>
+<p class="small" style="margin:6px 0 0">Open the school to see how it went.</p></div>
+<div class="tally"><div><b>18</b><small>people</small></div><div><b>62%</b><small>tasks on platform</small> <em class="up">+4 vs wk 3</em></div><div><b>3</b><small>new tickets</small> <em class="dn">+2</em></div><div><b>2</b><small>survey replies</small></div></div></div></div>
+<div class="mapfake" style="margin-top:10px;height:90px"><div class="sch" style="left:8%;top:18px">KESTREL</div><div class="sch" style="left:48%;top:22px">HARLOW</div><div class="sch" style="left:80%;top:20px">WATTLE</div></div>
+<p class="fold" style="margin:4px 0 0">key ▸ fire = high risk · smoke = medium · ✓ stamp = understood (folded; it opens the first time a new mark appears)</p>
+<div class="box" style="margin-top:14px"><span class="legend">[WEEK 1 VERSION]</span><p style="margin:0;font-size:15px">Your first week with six schools. Nobody's expecting anything yet: read who you can, then make your first moves.</p></div>
+<p class="pro"><b>+</b> Adds no clicks and the map stays in view. <b>+</b> The band is about 120px tall, so Finish and the map's top row stay on screen at 1280×800. <b>−</b> It's dense: bets and numbers compete in one band.</p></div>
+
+<div class="opt"><h3><span>[B · THE TOWN WEEKLY: A FRONT PAGE BEFORE THE MAP]</span></h3>
+<p class="cap">Borrowed from a small-town paper. Each week opens on a front page: the masthead carries the week and date, the lead story is written from the week's numbers, and a sidebar column lists "your forecasts". One button opens the town. This doesn't reuse the notebook band.</p>
+<div class="paper"><div class="mast"><small>THE TOWN WEEKLY · WEEK 4 · MONDAY NOV 16, 2026</small><b>The Town Weekly</b></div>
+<div class="cols"><div><h4>More marking moves onto the platform; tickets pile up at Harlow</h4><p>Teachers did 62% of tasks on the platform this week, up 4 points. Harlow logged 3 new tickets, two of them about uploads. Two survey replies came in.</p><div class="tally" style="margin-top:8px"><div><b>18</b><small>people</small></div><div><b>62%</b><small>on platform</small> <em class="up">+4</em></div><div><b>3</b><small>tickets</small> <em class="dn">+2</em></div><div><b>2</b><small>surveys</small></div></div></div>
+<div class="side"><span class="lbl">YOUR FORECASTS</span><div class="row" style="font-size:14px;margin-bottom:4px"><span class="t" data-bet="w"></span>Dana warms up</div><div class="row" style="font-size:14px;margin-bottom:4px"><span class="t" data-bet="c"></span>Priya stays cool</div><div class="row" style="font-size:14px"><span class="t" data-bet="m"></span>June holds</div><p class="small" style="margin:6px 0 0">Results inside each school.</p></div></div>
+<div class="row" style="justify-content:flex-end;margin-top:10px"><span class="btn pri">Open the town →</span></div></div>
+<p class="pro"><b>+</b> It gives each week a sense of occasion, and the headline says what matters in one line. <b>+</b> The map and Finish are untouched. <b>−</b> One extra click every week. <b>−</b> Game-written headlines can overstate a noisy week.</p></div>
+
+<div class="opt"><h3><span>[C · WILDCARD: THE MAP CARRIES IT]</span></h3>
+<p class="cap">Borrowed from a TV sports telestrator: there's no opener panel. Your bets hang as dashed tags on those people's homes, and each zone sign carries its numbers. <b>Breaks:</b> neatness, because the map gets busier. <b>Why it might win:</b> it takes no extra space, and each bet sits exactly where you'll go to check it.</p>
+<div class="mapfake" style="height:200px">
+<div class="sch" style="left:9%;top:30px">KESTREL</div><div class="home" style="left:4%;top:120px">Whitlow</div><div class="tag" style="left:4%;top:144px">you said: warmer ▸ <span class="t" data-bet="w"></span></div>
+<div class="home" style="left:26%;top:100px">Anand</div><div class="tag" style="left:24%;top:76px">you said: stays cool</div>
+<div class="sch" style="left:50%;top:26px">HARLOW</div><div class="home" style="left:58%;top:110px">Whitaker</div><div class="tag" style="left:52%;top:134px">you said: holds</div>
+<div class="sch" style="left:80%;top:30px">WATTLE</div>
+<div class="zone" style="left:14%">METRO · 64% on · 0 tickets</div><div class="zone" style="left:48%">REGIONAL · 58% · 3 tickets</div><div class="zone" style="left:77%">REMOTE · 61% · 0</div></div>
+<p class="pro"><b>+</b> No new surface and no extra click. <b>−</b> The town-wide picture gets split across three signs. <b>−</b> Tags overlap houses in tight streets (Kestrel has 4 homes close together). <b>−</b> It's hard to see everything you bet at a glance.</p></div>
+</div>
+<aside class="today"><b>TODAY</b><img src="pr3-today-opener.png" alt="today's week start"><p>Today a week opens straight onto the week bar and the map, with an intro line. There's nothing about last week, and Finish sits below the map.</p></aside>
+</section>
+
+<!-- ============ 3 DIGEST ============ -->
+<section class="screen"><header><h2>[3 · WEEKLY DIGEST · P2-M4-11]</h2><p><b>Job:</b> close the week by writing your read, then seeing the game's patterns, then exporting something your CS team and product team can use. <b>Your state:</b> end of the week, a bit tired, and wanting to send one useful thing. Four sections: since last week, the off-platform map, patterns, and next moves plus gaps.</p></header>
+<div class="dirs">
+
+<div class="opt"><h3><span>[A · NOTEBOOK REPORT: YOUR READ, THEN FOUR BOXES]</span></h3>
+<p class="cap">Today's digest, rebuilt. "Your read" runs full width at the top, and the four sections sit in boxed quarters below it. Patterns stay locked until you've written your read.</p>
+<div class="box"><span class="legend">[YOUR READ · WEEK 4 · NOV 20]</span><p style="margin:0;font-size:15px">Kestrel's essay markers are the story: Dana moved once someone sat with her. Priya's "too generic" is about 11th-grade rubrics, not the AI.</p></div>
+<div class="two" style="margin-top:14px">
+<div class="box sec"><span class="legend">[1 · SINCE LAST WEEK]</span><table><tr><td class="n">Dana</td><td><span class="t" data-bet="w"></span> → <span class="t" data-w="w"></span></td><td>as expected: the check-in</td></tr><tr><td class="n">Priya</td><td><span class="t" data-bet="c"></span> → <span class="t" data-w="c"></span></td><td>held: "too generic for 11th grade"</td></tr><tr><td class="n">June</td><td><span class="t" data-bet="m"></span> → <span class="t" data-w="c"></span></td><td>cooler: second outage</td></tr></table></div>
+<div class="box sec"><span class="legend">[2 · OFF THE PLATFORM · FOR PRODUCT]</span><table><tr><td class="n">Kestrel</td><td>essays (by hand at night): rubric trust</td></tr><tr><td class="n">Harlow</td><td>all uploads: outages</td></tr><tr><td class="n">Wattle</td><td>reports: offline sync</td></tr></table></div>
+<div class="box sec"><span class="legend">[3 · PATTERNS]</span><p class="pat">Essay marking stays by hand at high-risk schools<small>5 of 6 there · 1 of 7 elsewhere · 1 counter-example: Mae (Wattle)</small></p><p class="pat">Outage weeks cool the admins first<small>3 of 4 · base rate 1 of 9 · counter: Ruth</small></p></div>
+<div class="box sec"><span class="legend">[4 · NEXT MOVES · GAPS]</span><p style="margin:0 0 6px">Kestrel: training on 11th-grade rubrics · Harlow: escalate the outages to Mr Hale</p><p class="small" style="margin:0">Who signs at Red Gum? → no one known<br>Why no logins? → Dev, Arlo</p></div></div>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><span class="btn">Copy markdown</span><span class="btn pri">Download week-4 markdown</span></div>
+<p class="pro"><b>+</b> Familiar, and everything fits in one view. <b>−</b> The three readers aren't marked: product has to find their box. <b>−</b> Four quarters squeeze long lines at iPad portrait.</p></div>
+
+<div class="opt"><h3><span>[B · ROUTING MEMO: THE PAGE IS THE EXPORT]</span></h3>
+<p class="cap">Borrowed from an interoffice memo with a routing slip. It's one column that reads exactly like the markdown you'll send. Each section's left margin is stamped with who it's for, and a filter previews what one reader gets. This doesn't reuse the box grid.</p>
+<div class="filter"><span class="pick on">Everyone</span><span class="pick">Me next week</span><span class="pick">CS team</span><span class="pick">Product</span></div>
+<div class="memo"><div class="mh"><span>WEEK</span>4 · Nov 16–20, 2026<span>FROM</span>you, CSM for 6 schools<span>READ</span>Kestrel's essay markers are the story…</div>
+<div class="mrow"><div class="route"><i>ME</i><i>CS</i><i class="off">PRODUCT</i></div><div class="mbody"><h5>1 · SINCE LAST WEEK</h5><p>Dana <span class="t" data-bet="w"></span>→<span class="t" data-w="w"></span> as expected after the check-in · Priya held cool · June went cooler (second outage)</p></div></div>
+<div class="mrow"><div class="route"><i class="off">ME</i><i>CS</i><i>PRODUCT</i></div><div class="mbody"><h5>2 · STILL OFF THE PLATFORM, AND WHY</h5><p>Essays at Kestrel: rubric trust · Uploads at Harlow: outages · Reports at Wattle: offline sync</p></div></div>
+<div class="mrow"><div class="route"><i>ME</i><i>CS</i><i>PRODUCT</i></div><div class="mbody"><h5>3 · PATTERNS</h5><p>Essay marking stays by hand at high-risk schools: <b>5 of 6</b> vs <b>1 of 7</b> elsewhere; counter-example Mae.</p></div></div>
+<div class="mrow"><div class="route"><i>ME</i><i>CS</i><i class="off">PRODUCT</i></div><div class="mbody"><h5>4 · NEXT MOVES · OPEN QUESTIONS</h5><p>Kestrel: rubric training · Harlow: escalate outages. Who signs at Red Gum? Why no logins (Dev, Arlo)?</p></div></div></div>
+<div class="row" style="justify-content:flex-end;margin-top:12px"><span class="btn">Copy markdown</span><span class="btn pri">Download week-4 markdown</span></div>
+<p class="pro"><b>+</b> What you see is what gets sent, with no surprises in the export. <b>+</b> Who each section is for is explicit, which answers "written for three readers". <b>−</b> One long column means more scrolling than A. <b>−</b> The patterns lock has to sit inside the memo.</p></div>
+
+<div class="opt"><h3><span>[C · WILDCARD: EVIDENCE BOARD AT DUSK]</span></h3>
+<p class="cap">Borrowed from a detective's string board: the town map dims, and patterns become strings between the schools they cover. Solid means it holds, and dashed runs to a counter-example. Product blockers are red lines on each school card. <b>Breaks:</b> neatness, and it risks looking like decoration. <b>Why it might win:</b> you see at a glance where a pattern holds and where it doesn't.</p>
+<div class="board"><svg viewBox="0 0 800 300" preserveAspectRatio="none"><path d="M120 70 L400 60" stroke="#e8590c" stroke-width="3"/><path d="M120 70 L640 200" stroke="#e8590c" stroke-width="3" stroke-dasharray="7 6"/><path d="M400 60 L250 220" stroke="#f3e7c4" stroke-width="2"/></svg>
+<div class="s" style="left:6%;top:40px"><b>KESTREL</b>essays by hand<em>blocker: rubric trust</em></div>
+<div class="s" style="left:45%;top:30px"><b>HARLOW</b>uploads<em>blocker: outages</em></div>
+<div class="s" style="left:25%;top:200px"><b>NORTH POINT</b>all on platform</div>
+<div class="s" style="left:74%;top:180px"><b>WATTLE</b>reports offline<em>blocker: sync</em></div>
+<div class="pl" style="left:28%;top:110px">Essays stay by hand at high-risk schools · 5 of 6 vs 1 of 7 · dashed = Mae, the exception</div></div>
+<div class="row" style="margin-top:10px"><div class="lock" style="flex:1">Your read and next moves sit in a column beside the board (not shown)</div><span class="btn pri">Download markdown</span></div>
+<p class="pro"><b>+</b> Patterns become spatial and memorable. <b>−</b> The export looks nothing like the screen. <b>−</b> With 6 schools and 4 patterns the strings cross into a tangle. <b>−</b> This is the riskiest for "looks vibe-coded".</p></div>
+</div>
+<aside class="today"><b>TODAY</b><img src="pr3-today-digest.png" alt="today's digest"><p>Today the digest is the old M1 one: actions ranked by risk × leverage, gaps you met, and team insights. It has no week, no bets and no product section.</p></aside>
+</section>
+
+<div class="reco"><b>Where I lean (lightly):</b><ol><li><b>Move: A</b>, because the bet sits in the cell where it gets checked. The cost: the ledger has to show on the school page too, under the strips.</li><li><b>Opener: A</b>, because it adds no clicks and keeps Finish on screen. B is the more memorable one if a click a week is fine.</li><li><b>Digest: B</b>, because the page is the export and each section says who it's for.</li></ol></div>
+</main>
+<script>
+const C={c:"#3d7fc1",m:"#e0a526",w:"#e8590c"},L={c:.3,m:.6,w:.92};
+document.querySelectorAll(".t").forEach(el=>{
+ const w=el.dataset.w, bet=el.dataset.bet; const H=34,top=3,bot=24,len=bot-top;
+ let s=`<svg width="16" height="${H}" viewBox="0 0 16 ${H}">`;
+ if(bet!==undefined){
+  s+=`<rect x="5" y="${top}" width="6" height="${len+4}" rx="3" fill="#fff" stroke="#14161a" stroke-width="1.3" stroke-dasharray="2 2"/><circle cx="8" cy="28" r="4.6" fill="#fff" stroke="#14161a" stroke-width="1.3" stroke-dasharray="2 2"/>`;
+  if(bet){const y=bot-len*L[bet];s+=`<line x1="1" x2="15" y1="${y}" y2="${y}" stroke="${C[bet]}" stroke-width="2.2" stroke-dasharray="3 2"/>`}
+  else s+=`<text x="8" y="31" font-size="7" text-anchor="middle" font-family="monospace" fill="#9a978a">·</text>`;
+ } else if(w==="?"){
+  s+=`<rect x="5" y="${top}" width="6" height="${len+4}" rx="3" fill="#fff" stroke="#9a978a" stroke-width="1.3"/><circle cx="8" cy="28" r="5" fill="#cfcbb8" stroke="#9a978a" stroke-width="1.3"/><text x="8" y="30.5" font-size="7" font-weight="700" text-anchor="middle" font-family="monospace" fill="#fff">?</text>`;
+ } else {
+  const y=bot-len*L[w];
+  s+=`<rect x="5" y="${top}" width="6" height="${len+4}" rx="3" fill="#fff" stroke="#14161a" stroke-width="1.3"/><rect x="6.2" y="${y}" width="3.6" height="${bot-y+4}" fill="${C[w]}"/><circle cx="8" cy="28" r="5" fill="${C[w]}" stroke="#14161a" stroke-width="1.3"/>`;
+ }
+ el.innerHTML=s+"</svg>";
+});
+</script></body></html>

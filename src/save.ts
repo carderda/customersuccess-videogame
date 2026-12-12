@@ -2,6 +2,15 @@
 import type { Game } from "./engine/game";
 import type { WeekLog } from "./engine/weeks";
 import type { Notes } from "./engine/notes";
+import { MOVES, WARMTHS, type Plans } from "./engine/moves";
+
+/** M4 PR 3: the term-long record beside the week's game: moves and bets, your weekly reads, front pages read. */
+export interface TermRecord {
+  readonly plans: Plans;
+  readonly reads: Readonly<Record<number, string>>;
+  readonly papers: readonly number[];
+}
+export const emptyRecord = (): TermRecord => ({ plans: {}, reads: {}, papers: [] });
 
 export type View = { kind: "map" } | { kind: "school"; accountId: string } | { kind: "closing" } | { kind: "digest" };
 
@@ -9,10 +18,10 @@ const KEY = "sweep-save";
 /** Bump when Game's shape changes: older saves are then ignored and cleared. */
 const VERSION = 3;
 
-export function saveGame(game: Game, view: View, log: WeekLog, notes: Notes = {}): void {
+export function saveGame(game: Game, view: View, log: WeekLog, notes: Notes = {}, record: TermRecord = emptyRecord()): void {
   try {
     // sweep.visited is a Set: stored as an array
-    localStorage.setItem(KEY, JSON.stringify({ v: VERSION, view, log, notes, game: { ...game, sweep: { ...game.sweep, visited: [...game.sweep.visited] } } }));
+    localStorage.setItem(KEY, JSON.stringify({ v: VERSION, view, log, notes, record, game: { ...game, sweep: { ...game.sweep, visited: [...game.sweep.visited] } } }));
   } catch {
     // storage full or blocked: play on without saving
   }
@@ -21,7 +30,7 @@ export function saveGame(game: Game, view: View, log: WeekLog, notes: Notes = {}
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
 /** The saved game and screen, or undefined (and the save cleared) if it is missing, unreadable or from an older shape. */
-export function loadGame(): { game: Game; view: View; log: WeekLog; notes: Notes } | undefined {
+export function loadGame(): { game: Game; view: View; log: WeekLog; notes: Notes; record: TermRecord } | undefined {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
@@ -43,7 +52,14 @@ export function loadGame(): { game: Game; view: View; log: WeekLog; notes: Notes
       ["map", "school", "closing", "digest"].includes(view.kind as string) && (view.kind !== "school" || typeof view.accountId === "string");
     if (!ok) throw new Error("older shape");
     const game = { ...g, sweep: { ...sw, visited: new Set(sw.visited as string[]) } } as unknown as Game;
-    return { game, view: view as View, log: s.log as unknown as WeekLog, notes: s.notes as unknown as Notes };
+    // saves from before PR 3 have no record: start an empty one rather than dropping the run
+    const rc = isObj(s.record) ? s.record : {};
+    const record: TermRecord = {
+      plans: isObj(rc.plans) && Object.values(rc.plans).every((p) => isObj(p) && isObj(p.bets) && (p.move === undefined || (MOVES as readonly unknown[]).includes(p.move)) && Object.values(p.bets).every((w) => (WARMTHS as readonly unknown[]).includes(w))) ? (rc.plans as unknown as Plans) : {},
+      reads: isObj(rc.reads) && Object.values(rc.reads).every((t) => typeof t === "string") ? (rc.reads as Record<number, string>) : {},
+      papers: Array.isArray(rc.papers) && rc.papers.every((n) => typeof n === "number") ? (rc.papers as number[]) : [],
+    };
+    return { game, view: (view.kind === "closing" ? { kind: "digest" } : view) as View, log: s.log as unknown as WeekLog, notes: s.notes as unknown as Notes, record };
   } catch {
     clearSave();
     return undefined;
