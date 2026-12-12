@@ -1,5 +1,5 @@
 // spec: P2-M4-02 — the weeks scrubber above the map: played weeks are locked, missed weeks are caught up or skipped, future weeks are shut.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { offeredWeeks, type WeekLog } from "../engine/weeks";
 import { src } from "./world";
 
@@ -17,12 +17,17 @@ export function WeekBar({ log, current, started, onChoose }: {
   const term = src.getTerm();
   const offered = offeredWeeks(log, current);
   const [confirm, setConfirm] = useState<number | null>(null);
+  // on a phone the row scrolls: keep the week being played in view
+  const rowRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    rowRef.current?.querySelector<HTMLElement>(".wk.playing")?.scrollIntoView?.({ block: "nearest", inline: "start" });
+  }, [log.playing]);
   const firstMissed = offered[0];
   const next = term.weeks.find((w) => w.n === current + 1);
   return (
     <section className="weeks" aria-label="Weeks of the term">
       <div className="legend lbl">[{term.name} · week {log.playing ?? current} of {term.weeks.length}]</div>
-      <ol className="wkrow">
+      <ol className="wkrow" ref={rowRef}>
         {term.weeks.map((w) => {
           const done = log.done[w.n];
           const state = done ?? (w.n === log.playing ? "playing" : w.n > current ? "future" : offered.includes(w.n) ? "open" : "future");
@@ -57,6 +62,7 @@ export function WeekBar({ log, current, started, onChoose }: {
           </div>
         );
       })()}
+      {current < 1 && <p className="note" role="status">The term starts Mon {dayOf(term.weeks[0]!.start)}. Nothing to play yet.</p>}
       {log.playing === undefined && current >= 1 && (
         <p className="note" role="status">
           {offered.length

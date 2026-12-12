@@ -44,7 +44,7 @@ export function App() {
   // spec: P2-M4-01, P2-M4-02 — the newest released week comes from today's date; a new run starts on the earliest missed week
   const current = currentWeek(src, new Date());
   const [log, setLog] = useState<WeekLog>(() => saved?.log ?? newWeekLog(current));
-  const [game, setGame] = useState<Game>(() => saved?.game ?? newTownGame(src, (saved?.log ?? newWeekLog(current)).playing ?? current));
+  const [game, setGame] = useState<Game>(() => saved?.game ?? newTownGame(src, (saved?.log ?? newWeekLog(current)).playing ?? Math.max(1, current)));
   const [view, setView] = useState<View>(() => (saved && (saved.view.kind !== "school" || hasSchool(saved.game, saved.view.accountId)) ? saved.view : { kind: "map" }));
   const [t, setT] = useState(15.5);
   useEffect(() => {
@@ -101,7 +101,7 @@ export function App() {
   const endWeek = () => {
     const next = finishWeek(log, current);
     setLog(next);
-    setGame(newTownGame(src, next.playing ?? current));
+    setGame(newTownGame(src, next.playing ?? Math.max(1, current)));
     setView({ kind: "map" });
   };
   const index = view.kind === "school" ? game.sweep.chapters.findIndex((c) => c.accountIds.includes(view.accountId)) : -1;

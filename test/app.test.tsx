@@ -555,3 +555,13 @@ describe("M4 review fixes: the skip warning when caught up", () => {
     expect(screen.getByRole("status").textContent).toContain("weeks 8, 9 are out");
   });
 });
+
+describe("M4 review fixes: before the term", () => {
+  it("[P2-M4-01] before Mon 26 Oct the map still loads and says when the term starts", () => {
+    vi.setSystemTime(new Date("2026-10-20T10:00:00"));
+    render(<App />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("The term starts Mon Oct 26");
+    expect((screen.getByRole("button", { name: /^Week 1,/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
