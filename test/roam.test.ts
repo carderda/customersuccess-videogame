@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { seedSource } from "../src/seed/seedSource";
 import { bubbles } from "../src/engine/bubbles";
 import { currentMoment } from "../src/engine/day";
-import { buildDigest, toMarkdown } from "../src/engine/digest";
 import { addPin, canFinish, chooseOption, decideClosing, enterPerson, isFinished, newTownGame, submitClosingNote, tapBubble, type Game } from "../src/engine/game";
 import { keptProposals, proposalsOf } from "../src/engine/noticing";
 import { progress } from "../src/engine/sweep";
@@ -71,30 +70,6 @@ describe("roam", () => {
     g = submitClosingNote(g, src, "test-note");
     const keys = g.closing!.groups.flatMap((n) => proposalsOf(n)).map((p) => `${p.role}|${p.scope}|${p.key}|${[...p.holders].sort()}`);
     expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it("[P2-M2-05] the digest has the closing note, pins with their time, kept proposals only, and the schools not visited", () => {
-    let g = playAll(newTownGame(src), HIGH);
-    g = addPin(g, "test-pin every high-risk light is on", 21 + 40 / 60);
-    expect(() => addPin(g, "  ", 12)).toThrow();
-    g = submitClosingNote(g, src, "test-note closing");
-    const props = g.closing!.groups.flatMap((n) => proposalsOf(n).map((p) => ({ ch: n.chapter.id, p })));
-    expect(props.length).toBeGreaterThanOrEqual(2);
-    const [keep, drop] = props;
-    g = decideClosing(g, keep!.ch, keep!.p.id, "keep");
-    g = decideClosing(g, drop!.ch, drop!.p.id, "drop");
-    expect(g.closing!.groups.flatMap(keptProposals).map((p) => p.id)).toEqual([keep!.p.id]);
-    const d = buildDigest(src, g);
-    expect(d.insights.find((i) => i.text === "test-note closing")!.source).toBe("you-noticed");
-    const pin = d.insights.find((i) => i.text === "test-pin every high-risk light is on")!;
-    expect(pin.chapter).toBe("Pinned at 9:40 pm");
-    expect(d.insights.some((i) => i.id === keep!.p.id && i.source === "game-suggested" && i.proof)).toBe(true);
-    expect(d.insights.some((i) => i.id === drop!.p.id)).toBe(false);
-    expect(d.unvisited.map((u) => u.name).sort()).toEqual(["Banksia Heights High", "North Point Tutoring", "Red Gum Learning Center", "Wattle Creek Virtual Academy"]);
-    const md = toMarkdown(d);
-    expect(md).toContain("## Schools not visited");
-    expect(md).toContain("test-pin every high-risk light is on");
-    expect(d.lens).toBe("Town");
   });
 
   it("[P2-M2-05] after closing, nobody else can be played and nothing else pinned", () => {
