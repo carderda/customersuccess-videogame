@@ -11,6 +11,11 @@ import { Thermo } from "./Thermo";
 import { account, person, src, staffOf, TYPE_WORD } from "./world";
 import { shortName } from "./names";
 import { weeksToRenewal } from "../engine/school";
+import type { Warmth } from "../domain/types";
+import type { MoveKind, Plans } from "../engine/moves";
+import type { Notes } from "../engine/notes";
+import type { WeekLog } from "../engine/weeks";
+import { Ledger } from "./Ledger";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const TASK: Record<string, string> = { essays: "Essays", quizzes: "Quizzes", feedback: "Feedback", reports: "Report cards", "lesson-prep": "Lesson prep", "usage-review": "Usage review", "pd-planning": "PD planning" };
@@ -29,7 +34,19 @@ function balloon(i: WeekItem) {
   return { text: `“${w.text}”`, source: `${w.channel} · ${dateOf(i.at)}, ${timeOf(i.at)}`, conf: w.channel === "chat" ? "overheard in chat: their words, said in passing" : "their own words" };
 }
 
-export function StripPage({ g, update, accountId, onBack, now = new Date() }: { g: Game; update: (fn: (g: Game) => Game) => void; accountId: string; onBack: () => void; now?: Date }) {
+export function StripPage({ g, update, accountId, onBack, log, notes = {}, onAddNote = () => {}, plans = {}, onLogPlan, now = new Date() }: {
+  g: Game;
+  update: (fn: (g: Game) => Game) => void;
+  accountId: string;
+  onBack: () => void;
+  /** spec: P2-M4-08 — the ledger sits under the strips too, so the move is logged right after reading the week */
+  log?: WeekLog;
+  notes?: Notes;
+  onAddNote?: (personId: string, text: string) => void;
+  plans?: Plans;
+  onLogPlan?: (p: { move?: MoveKind; targetId?: string; text?: string; bets: Record<string, Warmth> }) => void;
+  now?: Date;
+}) {
   const week = g.week ?? 1;
   const a = account(accountId);
   const staff = staffOf(accountId).filter((p) => g.roles[p.id]);
@@ -119,6 +136,11 @@ export function StripPage({ g, update, accountId, onBack, now = new Date() }: { 
           );
         })}
       </div>
+      {log && (
+        <div className="sledger">
+          <Ledger accountId={accountId} log={log} playing={log.playing === week ? week : undefined} notes={notes} onAddNote={onAddNote} onLight={() => {}} onClose={onBack} plans={plans} onLogPlan={onLogPlan} opened inline now={now} />
+        </div>
+      )}
       <div className="foot">
         <button className="btn primary" onClick={onBack}>← Back to the map</button>
       </div>

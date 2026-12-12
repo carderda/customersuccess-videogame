@@ -1,100 +1,112 @@
+// spec: P2-M4-11 — the weekly digest as a routing memo (Carson picked B): one column that reads like the markdown
+// you send, each section stamped with its readers, and a filter that previews one reader's copy.
 import { useMemo, useState } from "react";
+import type { Plans } from "../engine/moves";
 import type { Notes } from "../engine/notes";
-import { buildDigest, toMarkdown, type Insight } from "../engine/digest";
-import type { Game } from "../engine/game";
-import { iconSvg, lineIcon } from "./art";
-import { Svg } from "./Svg";
+import { READER_LABEL, ROUTE, SECTION_TITLE, TASK_WORD, weeklyDigest, weeklyMarkdown, type Reader, type SectionId } from "../engine/weeklyDigest";
+import { thermoSvg } from "./Thermo";
 import { src } from "./world";
 
+const READERS: readonly Reader[] = ["me", "cs", "product"];
+const STAMP: Record<Reader, string> = { me: "ME", cs: "CS", product: "PRODUCT" };
 
-function MiniGrid({ i }: { i: Insight }) {
-  const rows = i.proof!.rows;
-  const c = 9, gap = 2;
-  let s = "";
-  rows.forEach((r, y) => r.lit.forEach((on, x) => (s += `<rect x="${x * (c + gap) + 1}" y="${y * (6 + gap) + 1}" width="${c}" height="6" fill="${on ? "#14161a" : "#fff"}" stroke="#14161a" stroke-width="1"/>`)));
-  return <Svg html={`<svg width="${3 * (c + gap) + 1}" height="${rows.length * 8 + 1}" shape-rendering="crispEdges">${s}</svg>`} />;
-}
-
-export function DigestScreen({ g, notes = {}, onRestart, restartLabel = "New sweep" }: { g: Game; notes?: Notes; onRestart: () => void; restartLabel?: string }) {
-  const d = useMemo(() => buildDigest(src, g, notes), [g, notes]);
-  const md = useMemo(() => toMarkdown(d), [d]);
-  const [open, setOpen] = useState<string | null>(null);
+export function DigestScreen({ week, plans, notes, read, onRead, onRestart, restartLabel, now: nowIn }: {
+  week: number;
+  plans: Plans;
+  notes: Notes;
+  /** the player's read of the week, once submitted */
+  read?: string;
+  onRead: (text: string) => void;
+  onRestart: () => void;
+  restartLabel: string;
+  now?: Date;
+}) {
+  const [now] = useState(() => nowIn ?? new Date());
+  const d = useMemo(() => weeklyDigest(src, week, plans, notes, read, now), [week, plans, notes, read, now]);
+  const [reader, setReader] = useState<Reader | "all">("all");
+  const md = useMemo(() => weeklyMarkdown(d, reader, now), [d, reader, now]);
+  const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
-    a.download = `sweep-digest-${d.lens.toLowerCase().replace(/\s+/g, "-")}.md`;
+    a.download = `weekly-digest-week-${week}${reader === "all" ? "" : `-${reader}`}.md`;
     a.click();
-    // revoking straight after click can cancel the download in some browsers
     const href = a.href;
     setTimeout(() => URL.revokeObjectURL(href), 30_000);
   };
+  const shown = (id: SectionId) => reader === "all" || ROUTE[id].includes(reader);
+  // a plain function, not a component: a component made inside render would remount (and drop the textarea's focus) on every keystroke
+  const row = (id: SectionId, children: React.ReactNode) =>
+    shown(id) ? (
+      <div className="mrow" data-section={id}>
+        <div className="route" aria-label={`For: ${ROUTE[id].map((r) => READER_LABEL[r]).join(", ")}`}>
+          {READERS.map((r) => <i key={r} className={ROUTE[id].includes(r) ? "" : "off"}>{STAMP[r]}</i>)}
+        </div>
+        <div className="mbody"><h3 className="lbl">{SECTION_TITLE[id]}</h3>{children}</div>
+      </div>
+    ) : null;
 
   return (
-    <section className="dir">
-      <div className="legend lbl">[Digest · {d.lens} sweep]</div>
-      <p className="sub">What to do next, what the data couldn't tell you, and the patterns worth sharing with the team. Nothing here is written back to anyone's profile.</p>
-      <div className="boxes">
-        <div className="box">
-          <span className="legend2 lbl">[Actions · ranked by risk × leverage]</span>
-          {d.actions.map((a, n) => (
-            <div key={a.id} className="act">
-              <span className="n">{n + 1}</span>
-              <div>
-                {a.text}
-                <div className="meta">{a.people.length} {a.people.length === 1 ? "person" : "people"} · {a.riskMix} risk · from “{a.from.label}”</div>
-              </div>
-            </div>
-          ))}
-          {d.actions.length === 0 && <div className="note">No actions: nothing was kept and no gaps were met.</div>}
+    <section className="dir digest">
+      <div className="legend lbl">[Weekly digest · week {week}]</div>
+      <div className="filter" role="group" aria-label="Preview one reader's copy">
+        <button className={`pick${reader === "all" ? " on" : ""}`} aria-pressed={reader === "all"} onClick={() => setReader("all")}>Everyone</button>
+        {READERS.map((r) => <button key={r} className={`pick${reader === r ? " on" : ""}`} aria-pressed={reader === r} onClick={() => setReader(r)}>{READER_LABEL[r]}</button>)}
+      </div>
+      <div className="memo">
+        <div className="mh">
+          <span>WEEK</span><b>{week} · {d.dates}</b>
+          <span>FROM</span><b>you, CSM for {src.listAccounts().length} schools</b>
         </div>
-        <div className="box">
-          <span className="legend2 lbl">[Gaps you met · {d.gaps.length}]</span>
-          {d.gaps.map((x) => (
-            <div key={x.id} className="gapc"><Svg inline html={iconSvg("gap", 2, "#8a8778")} />{x.question}</div>
-          ))}
-          {d.gaps.length === 0 && <div className="note">You didn't tap any “?” bubbles.</div>}
-          {d.unvisited.length > 0 && (
-            <div className="unv">
-              <span className="cap">Schools not visited · {d.unvisited.length}</span>
-              {d.unvisited.map((u) => <div key={u.id} className="note">{u.name}</div>)}
+        {row("read", <>
+          {read ? (
+            <p className="read">{read}</p>
+          ) : (
+            <div className="readbox">
+              <label htmlFor="read-text" className="note">Your words first: what stood out this week? The game's patterns unlock once you submit.</label>
+              <textarea id="read-text" value={draft} maxLength={1200} onChange={(e) => setDraft(e.target.value)} placeholder="Across the schools you read, what stands out to you?" />
+              <button className="btn primary sm" disabled={!draft.trim()} onClick={() => onRead(draft.trim())}>Submit</button>
             </div>
           )}
-        </div>
-        <div className="box">
-          <span className="legend2 lbl">[Team insights · {d.insights.length}]</span>
-          {d.insights.map((i) => (
-            <div key={i.id} className="ins">
-              <div>
-                <b>{i.text}</b>
-                <span className={`tag${i.source === "game-suggested" ? " game" : ""}`}>{i.source === "you-noticed" ? "you noticed" : "game-suggested"}</span>
-                <div className="note">{i.chapter}</div>
-              </div>
-              {i.proof && (
-                <button className="proof" aria-expanded={open === i.id} title="Show the proof" onClick={() => setOpen(open === i.id ? null : i.id)}>
-                  <MiniGrid i={i} />
-                </button>
-              )}
-              {i.proof && open === i.id && (
-                <div className="proofbig">
-                  <table>
-                    <thead><tr><th /><th>1</th><th>2</th><th>3</th></tr></thead>
-                    <tbody>
-                      {i.proof.rows.map((r) => (
-                        <tr key={r.personId}><td>{r.name}</td>{r.lit.map((on, k) => <td key={k}><div className={`cellx${on ? " on" : ""}`} /></td>)}</tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        </>)}
+        {row("since", <>
+          {d.since.length ? (
+            <table className="since"><tbody>
+              {d.since.map((s) => (
+                <tr key={s.personId} data-person={s.personId}>
+                  <th scope="row">{s.name}<small>{s.school}</small></th>
+                  <td aria-label={`you expected ${s.bet}, it was ${s.actual ?? "no evidence"}`}>
+                    <span dangerouslySetInnerHTML={{ __html: thermoSvg(undefined, s.bet, 0.7, true) }} /> → <span dangerouslySetInnerHTML={{ __html: thermoSvg(s.actual, undefined, 0.7) }} />
+                  </td>
+                  <td>{s.actual === s.bet ? "as you expected" : `you expected ${s.bet}, it was ${s.actual ?? "no evidence"}`}: {s.reason}</td>
+                </tr>
+              ))}
+            </tbody></table>
+          ) : <p className="note">No bets from last week.</p>}
+        </>)}
+        {row("off", <>
+          {d.off.length ? (
+            <ul>{d.off.map((s) => <li key={s.accountId}><b>{s.school}</b>: {s.tasks.map((t) => `${TASK_WORD[t.type]} (${t.people.map((x) => x.split(" ")[0]).join(", ")}): ${t.blocker ?? "blocker ?"}`).join(" · ")}</li>)}</ul>
+          ) : <p className="note">Everything this week was done on the platform.</p>}
+        </>)}
+        {row("patterns", <>
+          {read ? (
+            <ul>{d.patterns.map((p) => <li key={p.id} data-pattern={p.id}>{p.claim}: <b>{p.holds} of {p.of}</b> in the group, {p.of - p.holds} counter-example{p.of - p.holds === 1 ? "" : "s"}{p.counter.length ? ` (${p.counter.join(", ")})` : ""}; base rate <b>{p.baseHolds} of {p.baseOf}</b> elsewhere</li>)}</ul>
+          ) : <p className="lock">Locked until you submit your read.</p>}
+        </>)}
+        {row("next", <>
+          <ul>
+            {d.moves.map((m) => <li key={m.accountId}><b>{m.school}</b>: {m.text ?? <span className="note">no move logged</span>}</li>)}
+            {d.gaps.map((g) => <li key={g.question} className="gap">{g.question} <span className="note">{g.who.join(", ")}</span></li>)}
+          </ul>
+        </>)}
+        {d.notes.length > 0 && row("notes", <><ul>{d.notes.map((n, i) => <li key={i}><b>{n.name}</b>: {n.text}</li>)}</ul></>)}
       </div>
-      <div className="foot" style={{ gap: 12 }}>
-        <button className="btn" onClick={onRestart}>{restartLabel}</button>
-        <button className="btn" onClick={() => { const c = navigator.clipboard; if (!c) return setCopied("failed"); c.writeText(md).then(() => setCopied("yes"), () => setCopied("failed")); }}><Svg inline html={lineIcon("copy", 18)} />{copied === "yes" ? "Copied" : copied === "failed" ? "Copy failed: use Download" : "Copy markdown"}</button>
-        <button className="btn primary" onClick={download}><Svg inline html={lineIcon("down", 18)} />Download markdown</button>
+      <div className="row dfoot">
+        <button className="btn" onClick={() => navigator.clipboard?.writeText(md).then(() => setCopied("yes"), () => setCopied("failed"))}>{copied === "yes" ? "Copied" : copied === "failed" ? "Copy failed: use Download" : "Copy markdown"}</button>
+        <button className="btn" onClick={download}>Download markdown (week {week}{reader === "all" ? "" : `, ${READER_LABEL[reader]}`})</button>
+        <button className="btn primary" onClick={onRestart}>{restartLabel}</button>
       </div>
     </section>
   );

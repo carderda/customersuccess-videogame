@@ -2,17 +2,23 @@
 import { useEffect, useRef, useState } from "react";
 import { offeredWeeks, type WeekLog } from "../engine/weeks";
 import { src } from "./world";
+import { canFinish, type Game } from "../engine/game";
+import { progress } from "../engine/sweep";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dayOf = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 
-export function WeekBar({ log, current, started, onChoose }: {
+export function WeekBar({ log, current, started, onChoose, g, onFinish }: {
   log: WeekLog;
   /** the newest released week (from today's date) */
   current: number;
   /** something has been played in the open week, so it can't be swapped */
   started: boolean;
   onChoose: (week: number) => void;
+  /** the week's game: its progress shows beside Finish */
+  g?: Game;
+  /** spec: P2-M4-09 — Finish sits on the week bar, on screen without scrolling at 1280x800 */
+  onFinish?: () => void;
 }) {
   const term = src.getTerm();
   const offered = offeredWeeks(log, current);
@@ -29,6 +35,13 @@ export function WeekBar({ log, current, started, onChoose }: {
   return (
     <section className="weeks" aria-label="Weeks of the term">
       <div className="legend lbl">[{term.name} · {current < 1 ? `starts ${dayOf(term.weeks[0]!.start)}` : `week ${log.playing ?? current} of ${term.weeks.length}`}]</div>
+      {g && onFinish && log.playing !== undefined && (
+        <div className="wkfinish">
+          <div className="bar" role="progressbar" aria-label="Teachers and admins seen" aria-valuenow={progress(g.sweep)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress(g.sweep)}%` }} /></div>
+          <span className="note">{g.sweep.visited.size} seen · {progress(g.sweep)}%</span>
+          <button className="btn primary sm" disabled={!canFinish(g)} title={canFinish(g) ? "Write your read and see the weekly digest" : "Open at least one school first"} onClick={onFinish}>Finish the week →</button>
+        </div>
+      )}
       <ol className="wkrow" ref={rowRef}>
         {term.weeks.map((w) => {
           const done = log.done[w.n];

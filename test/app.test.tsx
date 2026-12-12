@@ -19,6 +19,19 @@ afterEach(() => {
 window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
 
 /** Opens a school's ledger from the town map by its name (P2-M4-07). */
+// P2-M4-09: each week opens on its front page; tests that start on the map open the town first (CHANGE 2026-12-12)
+const openTown = () => { const o = screen.queryByRole("button", { name: "Open the town →" }); if (o) act(() => fireEvent.click(o)); };
+function renderApp() {
+  const r = render(<App />);
+  openTown();
+  return r;
+}
+/** P2-M4-11 (CHANGE 2026-12-12): Finish opens the weekly digest; your read goes in first. Replaces the closing note. */
+const writeRead = (text: string) => {
+  act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
+  act(() => fireEvent.change(screen.getByRole("textbox", { name: /Your words first/ }), { target: { value: text } }));
+  act(() => fireEvent.click(screen.getByText("Submit")));
+};
 const openLedger = (name: RegExp) => act(() => fireEvent.click(screen.getByRole("button", { name })));
 /** Opens a school's page of strips: its sign opens the ledger, the ledger opens the page (P2-M4-05, P2-M4-07). */
 const openSchool = (name: RegExp) => {
@@ -34,12 +47,13 @@ const backToMap = () => act(() => fireEvent.click([...document.querySelectorAll<
 const skipTo = (n: number) => {
   act(() => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Week ${n},`) })));
   act(() => fireEvent.click(screen.getByRole("button", { name: "Skip ahead" })));
+  openTown();
 };
 const setClock = (h: number) => act(() => fireEvent.change(screen.getByRole("slider", { name: "Time of day" }), { target: { value: String(h) } }));
 
 describe("app walkthrough", () => {
   it("[P2-M2-01] the player starts on the town map at 0%, with every school in metro, regional or remote", () => {
-    render(<App />);
+    renderApp();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
     expect(document.querySelectorAll(".map .sch")).toHaveLength(6);
     expect(document.querySelectorAll(".map .home")).toHaveLength(18);
@@ -51,7 +65,7 @@ describe("app walkthrough", () => {
 
 describe("town map", () => {
   it("[P2-M2-02] at 9:40 pm only the late workers' windows glow, with their evidence on focus", () => {
-    render(<App />);
+    renderApp();
     setClock(21 + 40 / 60);
     const glowing = [...document.querySelectorAll(".win")].filter((w) => w.getAttribute("data-light") === "late").map((w) => w.getAttribute("data-person")).sort();
     expect(glowing).toEqual(["callum", "dana", "ines", "marco", "priya"]); // marks_after_9pm = yes in the seed
@@ -65,7 +79,7 @@ describe("town map", () => {
   });
 
   it("[P2-M2-02] at 7:40 am city staff walk and everyone else drives", () => {
-    render(<App />);
+    renderApp();
     setClock(7 + 40 / 60);
     expect(document.querySelector('.walker[data-person="dana"]')).not.toBeNull(); // Kestrel Bay: metro
     expect(document.querySelector('.ute[data-person="mae"]')).not.toBeNull(); // Wattle Creek: remote
@@ -74,7 +88,7 @@ describe("town map", () => {
   });
 
   it("[P2-M2-03] fire on the high-risk schools, smoke on the medium ones; labels tag every sign", () => {
-    render(<App />);
+    renderApp();
     const fire = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="fire"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
     const smoke = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="smoke"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
     expect(fire).toEqual(["Harlow Grove Public School", "Kestrel Bay College"]);
@@ -90,7 +104,7 @@ describe("town map", () => {
   });
 
   it("[P2-M2-02] a top-row home's details open below it, and follow the clock while open", () => {
-    render(<App />);
+    renderApp();
     setClock(21 + 40 / 60);
     act(() => fireEvent.focus(document.querySelector('.home[data-person="ines"]')!));
     expect(screen.getByRole("tooltip").getAttribute("data-flip")).toBe("below");
@@ -101,7 +115,7 @@ describe("town map", () => {
   });
 
   it("[P2-M2-02] walkers and utes are drawn under the schools, so nobody covers a school's sign", () => {
-    render(<App />);
+    renderApp();
     setClock(7.95);
     const layer = document.querySelector(".commuters")!;
     expect(layer.querySelectorAll(".walker, .ute").length).toBeGreaterThan(0);
@@ -109,20 +123,20 @@ describe("town map", () => {
   });
 
   it("[P2-M2-01] the key lists every mark on the map", () => {
-    render(<App />);
+    renderApp();
     const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
     for (const k of ["scenery", "school", "home", "tag", "glow", "lit", "fire", "smoke", "count", "played", "walker", "ute", "sealed", "dirt", "highway"]) expect(keys, k).toContain(k);
   });
 
   it("[P2-M2-03] a school's details show location, type, risk, weeks to renewal and staff played", () => {
-    render(<App />);
+    renderApp();
     act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek Virtual Academy:/ })));
     const tip = screen.getByRole("tooltip").textContent!;
     for (const w of ["remote", "virtual school", "medium risk", "renews in", "0 of 3 staff seen"]) expect(tip, w).toContain(w);
   });
 
   it("[P2-M2-03] each label setting tags all six school signs", () => {
-    render(<App />);
+    renderApp();
     for (const name of ["Risk", "School type"]) {
       act(() => fireEvent.click(screen.getByRole("radio", { name })));
       expect(document.querySelectorAll(".sch .tag"), name).toHaveLength(6);
@@ -132,7 +146,7 @@ describe("town map", () => {
   });
 
   it("[P2-M2-04] [P2-M4-05] any school opens first; everyone there is seen at once; back on the map they're marked", () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Red Gum Learning Center:/);
     expect(screen.getByText("[School · Red Gum Learning Center · week 1]")).toBeTruthy();
     expect(document.querySelectorAll(".strips .srow")).toHaveLength(3);
@@ -142,8 +156,8 @@ describe("town map", () => {
     expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(false);
   });
 
-  it("[P2-M4-07] [P2-M1-07] note, finish, write the closing note, then keep a suggestion: all of it reaches the digest", () => {
-    render(<App />);
+  it("[P2-M4-07] [P2-M4-11] note, finish, write your read, then the patterns unlock: all of it reaches the digest", () => {
+    renderApp();
     openLedger(/^Kestrel Bay College:/);
     act(() => fireEvent.click(screen.getByRole("button", { name: "Add a margin note for Dana, week 1" })));
     act(() => fireEvent.change(screen.getByRole("textbox", { name: /Note on Dana/ }), { target: { value: "test-note essays still on paper" } }));
@@ -153,24 +167,20 @@ describe("town map", () => {
     playPage();
     backToMap();
     act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
-    expect(document.querySelectorAll(".prop")).toHaveLength(0);
-    expect(screen.getByText("Locked until you submit what you noticed.")).toBeTruthy();
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test-note late nights" } }));
+    expect(document.querySelectorAll("[data-pattern]")).toHaveLength(0);
+    expect(screen.getByText("Locked until you submit your read.")).toBeTruthy();
+    act(() => fireEvent.change(screen.getByRole("textbox", { name: /Your words first/ }), { target: { value: "test-note late nights" } }));
     act(() => fireEvent.click(screen.getByText("Submit")));
-    const keep = [...document.querySelectorAll<HTMLButtonElement>(".prop button")].find((b) => b.textContent === "Keep")!;
-    act(() => fireEvent.click(keep));
-    act(() => fireEvent.click(screen.getByText(/See the digest/)));
     expect(screen.getByText("test-note late nights")).toBeTruthy();
-    expect(screen.getByText("Margin notes · week 1")).toBeTruthy();
-    expect(screen.getByText("Dana Whitlow: test-note essays still on paper")).toBeTruthy();
-    expect(screen.getByText(/Schools not visited · 5/)).toBeTruthy();
+    expect(document.querySelectorAll("[data-pattern]").length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelector('[data-section="notes"]')!.textContent).toContain("Dana Whitlow: test-note essays still on paper");
   }, 20_000);
 });
 
 describe("map signals", () => {
   const signOf = (name: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(name))!;
   it("[P2-M3-01] every sign has its renewal row; 10 weeks or fewer is orange; no date is a gap", () => {
-    render(<App />);
+    renderApp();
     skipTo(7); // renewal counts down by week (P2-M4-03): these are week 7's numbers
     expect(signOf("Kestrel Bay").querySelector(".renew")!.textContent).toBe("RENEWS IN 6 WK");
     expect(signOf("Kestrel Bay").querySelector(".renew")!.getAttribute("data-soon")).toBe("yes");
@@ -182,7 +192,7 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-02] mailboxes and speech tabs sit on exactly the homes with that contact on file, with the date and detail on hover", () => {
-    render(<App />);
+    renderApp();
     const who = (sig: string) => [...document.querySelectorAll(`.home:has([data-signal="${sig}"])`)].map((h) => h.getAttribute("data-person")).sort();
     expect(who("ticket")).toEqual(["ines", "priya"]);
     expect(who("talk")).toEqual(["hale", "hamish", "ruth"]);
@@ -191,7 +201,7 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-03] nothing found shows until a person is played, then the kinds popped show over their roof", () => {
-    render(<App />);
+    renderApp();
     expect(document.querySelectorAll(".home .found")).toHaveLength(0);
     openSchool(/^Kestrel Bay College:/);
     playPage();
@@ -209,7 +219,7 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-04] fire and smoke sit above their own school, clear of its frame and its label tag", () => {
-    render(<App />);
+    renderApp();
     act(() => fireEvent.click(screen.getByRole("radio", { name: "Risk" }))); // tags on, so the tag is drawn
     /** One pixel rect in its school's coordinates, through the wrapper's translate and optional mirror. */
     const pixelOf = (m: Element, r: Element) => {
@@ -235,7 +245,7 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-04] smoke rises from the top right like the fire: its first two puffs stay inside the school's right wall", () => {
-    render(<App />);
+    renderApp();
     const frame = document.querySelector(".sch .frame")!;
     const wall = Number(frame.getAttribute("x")) + Number(frame.getAttribute("width")); // right wall
     for (const m of document.querySelectorAll('.sch [data-signal="smoke"]')) {
@@ -248,7 +258,7 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-04] the flame has a red edge, orange body and yellow core; the smoke is three soft puffs, each paler than the last", () => {
-    render(<App />);
+    renderApp();
     const fire = document.querySelector('[data-signal="fire"]')!;
     const fills = new Set([...fire.querySelectorAll("rect")].map((r) => r.getAttribute("fill")));
     for (const c of ["#e8590c", "#ff9f1c", "#ffd34d"]) expect(fills, c).toContain(c);
@@ -263,33 +273,26 @@ describe("map signals", () => {
   });
 
   it("[P2-M3-05] the key lists the four new marks alongside fire and smoke", () => {
-    render(<App />);
+    renderApp();
     const keys = [...document.querySelectorAll('[data-testid="map-key"] li')].map((li) => li.getAttribute("data-key"));
     for (const k of ["renew", "ticket", "talk", "found", "fire", "smoke"]) expect(keys, k).toContain(k);
   });
 });
 
 describe("fast clicks", () => {
-  it("[P2-M1-06] [P2-M2-05] two quick decisions in a row both count", () => {
-    render(<App />);
+  it("[P2-M4-08] two quick bets in a row both count", () => {
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
-    playPage();
-    backToMap();
-    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
-    act(() => fireEvent.click(screen.getByText("Submit")));
-    const keeps = [...document.querySelectorAll(".prop")].map((p) => [...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!);
-    expect(keeps.length).toBeGreaterThanOrEqual(2);
-    act(() => keeps.forEach((k) => fireEvent.click(k)));
-    for (const p of document.querySelectorAll(".prop")) {
-      expect([...p.querySelectorAll("button")].find((b) => b.textContent === "Keep")!.getAttribute("aria-pressed")).toBe("true");
-    }
+    const bet = (who: string, w: string) => screen.getByRole("group", { name: new RegExp(`Your bet on ${who}`) }).querySelector<HTMLButtonElement>(`button:nth-child(${["cool", "mixed", "warm"].indexOf(w) + 1})`)!;
+    act(() => { fireEvent.click(bet("Dana", "warm")); fireEvent.click(bet("Priya", "cool")); });
+    expect(bet("Dana", "warm").getAttribute("aria-pressed")).toBe("true");
+    expect(bet("Priya", "cool").getAttribute("aria-pressed")).toBe("true");
   }, 20_000); // plays a whole school through the real UI: slower on CI runners
 });
 
 describe("show, don't say", () => {
   it("[P2-M4-05] tapping a bubble shows the words at once in a big balloon, with source and confidence", () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
     expect(document.querySelectorAll(".balloon")).toHaveLength(0);
     expect(document.querySelectorAll(".choices, .gut")).toHaveLength(0); // no choice buttons remain
@@ -304,7 +307,7 @@ describe("show, don't say", () => {
 
 describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas", () => {
   it("[P2-M4-05] two quick taps on one bubble count once and keep its balloon open", () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
     const bub = screen.getByRole("button", { name: /^Dana: call/ });
     act(() => { fireEvent.click(bub); fireEvent.click(bub); });
@@ -322,13 +325,13 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
   });
 
   it("[P2-M2-04] rev 1: a reload restores the game and the school page you were on", () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
     playPage();
     const progressBefore = screen.getByRole("progressbar").getAttribute("aria-valuenow");
     expect(progressBefore).not.toBe("0");
     cleanup(); // "reload": a fresh App reads what was saved
-    render(<App />);
+    renderApp();
     expect(screen.getByText("[School · Kestrel Bay College · week 1]")).toBeTruthy();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(progressBefore);
     backToMap();
@@ -338,7 +341,7 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
   it("[P2-M2-04] rev 1: a saved game that fails to parse or is an older shape is ignored and cleared", () => {
     for (const bad of ["{not json", JSON.stringify({ v: 0, game: {}, view: { kind: "map" } })]) {
       localStorage.setItem("sweep-save", bad);
-      render(<App />);
+      renderApp();
       expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
       expect(localStorage.getItem("sweep-save") ?? "").not.toBe(bad);
       cleanup();
@@ -346,7 +349,7 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
   });
 
   it("[P2-M2-04] rev 1: browser Back from a school page returns to the map", async () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Red Gum Learning Center:/);
     expect(location.hash).toMatch(/^#school\//);
     act(() => history.back());
@@ -355,7 +358,7 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
   });
 
   it("[P2-M4-05] every bubble on a strip is a real button, at least 44 by 44 on a phone", async () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
     const bubs = document.querySelectorAll(".strips .bub");
     expect(bubs.length).toBeGreaterThan(0);
@@ -366,14 +369,11 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
   });
 
   it("[P2-M1-07] copy without clipboard permission says so; the download link is revoked later, not at once", async () => {
-    render(<App />);
+    renderApp();
     openSchool(/^Kestrel Bay College:/);
     playPage();
     backToMap();
-    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
-    act(() => fireEvent.click(screen.getByText("Submit")));
-    act(() => fireEvent.click(screen.getByText(/See the digest/)));
+    writeRead("test note");
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("denied")) } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Copy markdown/ })));
     expect(await screen.findByText("Copy failed: use Download")).toBeTruthy();
@@ -397,15 +397,10 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
   const weekState = (n: number) => document.querySelector(`.wk[data-week="${n}"]`)!.getAttribute("data-state");
   const weekBtn = (n: number) => screen.getByRole("button", { name: new RegExp(`^Week ${n},`) }) as HTMLButtonElement;
   const hoverSchool = (name: RegExp) => act(() => fireEvent.focus(screen.getByRole("button", { name })));
-  const finishWeekFlow = () => {
-    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test-run note" } }));
-    act(() => fireEvent.click(screen.getByText("Submit")));
-    act(() => fireEvent.click(screen.getByRole("button", { name: /See the digest/ })));
-  };
+  const finishWeekFlow = () => writeRead("test-run read");
 
   it("[P2-M4-02] on 12 Dec a new run opens on week 1; weeks 2–7 are open; 8–10 are shut until they're released", () => {
-    render(<App />);
+    renderApp();
     expect(weekState(1)).toBe("playing");
     for (let w = 2; w <= 7; w++) expect(weekState(w)).toBe("open");
     for (let w = 8; w <= 10; w++) {
@@ -416,7 +411,7 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
   });
 
   it("[P2-M4-02] skipping ahead to week 7 marks weeks 1–6 skipped, for good", () => {
-    render(<App />);
+    renderApp();
     act(() => fireEvent.click(weekBtn(7)));
     expect(screen.getByRole("dialog", { name: "Change week" }).textContent).toContain("Skip weeks 1–6 and play week 7?");
     act(() => fireEvent.click(screen.getByRole("button", { name: "Skip ahead" })));
@@ -428,7 +423,7 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
   });
 
   it("[P2-M4-02] Cancel keeps the week; once a week is under way it can't be swapped", () => {
-    render(<App />);
+    renderApp();
     act(() => fireEvent.click(weekBtn(3)));
     act(() => fireEvent.click(screen.getByRole("button", { name: "Cancel" })));
     expect(weekState(1)).toBe("playing");
@@ -440,7 +435,7 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
   }, 20_000);
 
   it("[P2-M4-02] finishing a week locks it and opens the next missed one; a reload keeps it", () => {
-    render(<App />);
+    renderApp();
     openSchool(/^North Point Tutoring:/);
     playPage();
     backToMap();
@@ -450,13 +445,13 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
     expect(weekBtn(1).disabled).toBe(true);
     expect(weekState(2)).toBe("playing");
     cleanup();
-    render(<App />);
+    renderApp();
     expect(weekState(1)).toBe("played");
     expect(weekState(2)).toBe("playing");
   }, 20_000);
 
   it("[P2-M4-03] a school's hover and page show the week's facts; an unknown signer is a gap", () => {
-    render(<App />);
+    renderApp();
     skipTo(7);
     hoverSchool(/^Kestrel Bay College:/);
     const tip = screen.getByRole("tooltip").textContent!;
@@ -471,7 +466,7 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
   });
 
   it("[P2-M4-04] fire and smoke follow the week's risk, and every fire or smoke gives two reasons on hover", () => {
-    render(<App />);
+    renderApp();
     const kestrel = () => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith("Kestrel Bay"))!;
     expect(kestrel().getAttribute("data-risk")).toBe("high"); // week 1: handed over as high risk
     expect(kestrel().querySelector("[data-signal=fire]")).toBeTruthy();
@@ -493,12 +488,12 @@ describe("M4 review fixes: the skip warning when caught up", () => {
     localStorage.setItem("sweep-save", "");
     vi.setSystemTime(new Date("2027-01-05T10:00:00")); // week 9
     const done = { 1: "skipped", 2: "skipped", 3: "skipped", 4: "skipped", 5: "skipped", 6: "skipped", 7: "played" };
-    render(<App />);
+    renderApp();
     // reach "caught up through week 7" the way a player would is long; seed the save the app itself writes
     cleanup();
     const raw = JSON.parse(localStorage.getItem("sweep-save")!);
     localStorage.setItem("sweep-save", JSON.stringify({ ...raw, log: { done, playing: undefined } }));
-    render(<App />);
+    renderApp();
     act(() => fireEvent.click(screen.getByRole("button", { name: /^Week 9,/ })));
     expect(screen.getByRole("dialog", { name: "Change week" }).textContent).toContain("Skip week 8 and play week 9?");
     expect(screen.getByRole("status").textContent).toContain("weeks 8, 9 are out");
@@ -508,7 +503,7 @@ describe("M4 review fixes: the skip warning when caught up", () => {
 describe("M4 review fixes: before the term", () => {
   it("[P2-M4-01] before Mon 26 Oct the map still loads and says when the term starts", () => {
     vi.setSystemTime(new Date("2026-10-20T10:00:00"));
-    render(<App />);
+    renderApp();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("The term starts Mon Oct 26");
     expect((screen.getByRole("button", { name: /^Week 1,/ }) as HTMLButtonElement).disabled).toBe(true);
@@ -522,7 +517,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
   it("[P2-M4-05] every task in the week's data is on the strip with the right mark", async () => {
     const { seedSource } = await import("../src/seed/seedSource");
     const s = seedSource();
-    render(<App />);
+    renderApp();
     skipTo(7);
     openSchool(/^Harlow Grove Public School:/);
     for (const row of document.querySelectorAll<HTMLElement>(".strips .srow")) {
@@ -534,7 +529,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
   });
 
   it("[P2-M4-05] a scripted full weekly sweep (every school, every bubble) takes at most 60 clicks", () => {
-    render(<App />);
+    renderApp();
     skipTo(7);
     clicks = 2; // the two clicks of skipTo
     const names = [/^Kestrel Bay College:/, /^Harlow Grove Public School:/, /^Banksia Heights High:/, /^Wattle Creek Virtual Academy:/, /^North Point Tutoring:/, /^Red Gum Learning Center:/];
@@ -549,7 +544,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
   }, 20_000);
 
   it("[P2-M4-06] each thermometer shows its warmth and, on focus, the evidence behind it", () => {
-    render(<App />);
+    renderApp();
     skipTo(7);
     openSchool(/^Harlow Grove Public School:/);
     const ines = document.querySelector('.srow[data-person="ines"] .thermo')!;
@@ -558,7 +553,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
   });
 
   it("[P2-M4-07] a note written in week 3 shows in that person's week-3 cell, and stays there in week 4", () => {
-    render(<App />);
+    renderApp();
     skipTo(3);
     openLedger(/^Kestrel Bay College:/);
     act(() => fireEvent.click(screen.getByRole("button", { name: "Add a margin note for Priya, week 3" })));
@@ -569,19 +564,17 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
     // finish week 3 and come back in week 4
     act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
     backToMap();
-    act(() => fireEvent.click(screen.getByRole("button", { name: /Finish/ })));
-    act(() => fireEvent.change(screen.getByRole("textbox", { name: "What did you notice?" }), { target: { value: "test note" } }));
-    act(() => fireEvent.click(screen.getByText("Submit")));
-    act(() => fireEvent.click(screen.getByText(/See the digest/)));
-    expect(screen.getByText("Priya Anand: test-note asked about rubrics")).toBeTruthy();
+    writeRead("test note");
+    expect(document.querySelector('[data-section="notes"]')!.textContent).toContain("Priya Anand: test-note asked about rubrics");
     act(() => fireEvent.click(screen.getByRole("button", { name: "Finish week 3" })));
+    openTown();
     openLedger(/^Kestrel Bay College:/);
     expect(cell().querySelector(".nm")!.getAttribute("aria-label")).toContain("test-note asked about rubrics");
     expect(document.querySelector('.ledger-panel tr[data-person="priya"] td[data-week="4"] .nm')).toBeNull();
   }, 20_000);
 
   it("[P2-M4-07] hovering a row's house mark lights exactly that home on the map", () => {
-    render(<App />);
+    renderApp();
     openLedger(/^Kestrel Bay College:/);
     act(() => fireEvent.mouseEnter(screen.getByRole("button", { name: "Light Callum's home on the map" })));
     const lit = [...document.querySelectorAll('.home[data-lit="yes"]')].map((h) => h.getAttribute("data-person"));
@@ -591,7 +584,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
   });
 
   it("[P2-M4-07] skipped and future weeks look different from played ones; rows never repeat the school name", () => {
-    render(<App />);
+    renderApp();
     skipTo(3);
     openLedger(/^Kestrel Bay College:/);
     const heads = [...document.querySelectorAll<HTMLElement>(".ledger-panel thead th[data-weeks]")].map((th) => `${th.className}:${th.dataset.weeks}`);
@@ -603,7 +596,7 @@ describe("M4 PR 2: strips, thermometer, ledger", () => {
 
 describe("M4 PR 2 review fixes", () => {
   it("[P2-M4-07] a title stays with the name: 'Light Mr Hale's home', and a tap on ⌂ toggles the light", () => {
-    render(<App />);
+    renderApp();
     openLedger(/^Kestrel Bay College:/);
     const mark = screen.getByRole("button", { name: "Light Mr Hale's home on the map" });
     act(() => { fireEvent.pointerDown(mark, { pointerType: "touch" }); fireEvent.mouseEnter(mark); fireEvent.click(mark); });
@@ -612,7 +605,7 @@ describe("M4 PR 2 review fixes", () => {
     expect(document.querySelectorAll('.home[data-lit="yes"]')).toHaveLength(0);
   });
   it("[P2-M4-05] the school page says how many weeks to renewal", () => {
-    render(<App />);
+    renderApp();
     skipTo(7);
     openSchool(/^Kestrel Bay College:/);
     expect(screen.getByLabelText("6 weeks to renewal")).toBeTruthy();
@@ -621,7 +614,7 @@ describe("M4 PR 2 review fixes", () => {
 
 describe("[P2-M4-07] ledger pops up over the whole map", () => {
   it("[P2-M4-07] a school opens its ledger; a click elsewhere on the map closes it", () => {
-    render(<App />);
+    renderApp();
     openLedger(/^Kestrel Bay College:/);
     expect(document.querySelector(".ledger-pop .ledger-panel")).toBeTruthy();
     act(() => fireEvent.click(document.querySelector(".mapbox svg.map")!));
@@ -631,7 +624,7 @@ describe("[P2-M4-07] ledger pops up over the whole map", () => {
 
 describe("M4 review round 2 fixes", () => {
   it("[P2-M4-02] [P2-M4-07] a margin note starts the week: you can't skip past it and lose the note", () => {
-    render(<App />);
+    renderApp();
     openLedger(/^Kestrel Bay College:/);
     act(() => fireEvent.click(screen.getByRole("button", { name: /Add a margin note for Dana/ })));
     act(() => fireEvent.change(screen.getByLabelText(/Note on Dana/), { target: { value: "test-r2 keep me" } }));
@@ -639,7 +632,7 @@ describe("M4 review round 2 fixes", () => {
     expect((screen.getByRole("button", { name: /^Week 7,/ }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("[P2-M4-07] opening a ledger moves focus into it and hides the school's hover card; Escape closes it and refocuses the school", () => {
-    render(<App />);
+    renderApp();
     const sign = screen.getByRole("button", { name: /^Kestrel Bay College:/ });
     act(() => fireEvent.mouseMove(sign));
     act(() => fireEvent.click(sign));
@@ -649,4 +642,86 @@ describe("M4 review round 2 fixes", () => {
     expect(document.querySelector(".ledger-panel")).toBeNull();
     expect(document.activeElement).toBe(sign);
   });
+});
+
+describe("M4 PR 3: moves and bets, front page, understood, weekly digest", () => {
+  const nowCell = (who: string, wk: number) => document.querySelector(`.ledger-panel tr[data-person="${who}"] td[data-week="${wk}"] .thermo`)!;
+  const logMove = (move: string, bets: Record<string, string> = {}) => {
+    act(() => fireEvent.click(screen.getByRole("button", { name: move })));
+    for (const [who, w] of Object.entries(bets)) {
+      const g = screen.getByRole("group", { name: new RegExp(`Your bet on ${who}`) });
+      act(() => fireEvent.click([...g.querySelectorAll("button")].find((b) => b.textContent === w)!));
+    }
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Log move and bets" })));
+  };
+
+  it("[P2-M4-06] this week's thermometer stays empty until you open the school; then it fills in", () => {
+    renderApp();
+    openLedger(/^Kestrel Bay College:/);
+    expect(nowCell("dana", 1).getAttribute("data-warmth")).toBe("held");
+    expect(nowCell("dana", 1).getAttribute("aria-label")).toMatch(/Open the school to read this week/);
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
+    backToMap();
+    openLedger(/^Kestrel Bay College:/);
+    expect(nowCell("dana", 1).getAttribute("data-warmth")).not.toBe("held");
+  });
+
+  it("[P2-M4-08] [P2-M4-09] a bet made in week 1 is listed on week 2's front page and drawn dashed in week 2; the reaction matches the move", async () => {
+    const { reactions } = await import("../src/seed/reactions");
+    const { warmthOf } = await import("../src/engine/warmth");
+    const { seedSource } = await import("../src/seed/seedSource");
+    renderApp();
+    openSchool(/^Kestrel Bay College:/);
+    logMove("Book a check-in", { Dana: "warm" });
+    expect(document.querySelector(".lmove .logged")!.textContent).toMatch(/Book a check-in with Dana Whitlow.*logged: final/);
+    expect(screen.queryByRole("button", { name: "Log move and bets" })).toBeNull(); // no undo
+    backToMap();
+    writeRead("test-read week 1");
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Finish week 1" })));
+    const paper = screen.getByRole("region", { name: /The Town Weekly, week 2/ });
+    expect(paper.querySelector('[data-person="dana"]')!.textContent).toMatch(/You expected Dana Whitlow to warm up/);
+    expect(paper.querySelectorAll("li[data-person]")).toHaveLength(1);
+    openTown();
+    openLedger(/^Kestrel Bay College:/);
+    expect(nowCell("dana", 2).querySelector(".bet")!.getAttribute("data-bet")).toBe("warm");
+    expect(nowCell("dana", 2).getAttribute("data-warmth")).toBe("held"); // result waits until the school is opened
+    act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
+    const w = warmthOf(seedSource(), "dana", 2).warmth!;
+    expect(document.querySelector(".lreply .said")!.textContent).toContain(reactions["kestrel-bay"]!["check-in"][w]);
+  }, 20_000);
+
+  it("[P2-M4-09] week 1 opens on one framed line with no bets; Finish sits on the week bar", () => {
+    render(<App />);
+    const paper = screen.getByRole("region", { name: /The Town Weekly, week 1/ });
+    expect(paper.textContent).toContain("Your first week with six schools");
+    expect(paper.querySelector('[aria-label="Your forecasts"]')).toBeNull();
+    openTown();
+    expect(screen.getByRole("button", { name: /Finish/ }).closest(".weeks")).toBeTruthy();
+  });
+
+  it("[P2-M4-10] the understood stamp needs strips read, off-platform bubbles tapped and a move; fire stays", () => {
+    renderApp();
+    const sign = (n: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(n))!;
+    openSchool(/^Kestrel Bay College:/);
+    backToMap();
+    expect(sign("Kestrel Bay").querySelector(".stamp")).toBeNull();
+    openSchool(/^Kestrel Bay College:/);
+    playPage();
+    logMove("Wait");
+    backToMap();
+    expect(sign("Kestrel Bay").querySelector(".stamp")).toBeTruthy();
+    expect(sign("Kestrel Bay").querySelector('[data-signal="fire"]')).toBeTruthy();
+    expect(document.querySelectorAll(".sch .stamp")).toHaveLength(1);
+  }, 20_000);
+
+  it("[P2-M4-11] the reader filter previews one reader's copy: product sees no bets or next moves", () => {
+    renderApp();
+    openSchool(/^Kestrel Bay College:/);
+    backToMap();
+    writeRead("test-read");
+    const sections = () => [...document.querySelectorAll(".mrow")].map((r) => r.getAttribute("data-section"));
+    expect(sections()).toEqual(expect.arrayContaining(["read", "since", "off", "patterns", "next"]));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Product" })));
+    expect(sections()).toEqual(["read", "off", "patterns"]);
+  }, 20_000);
 });
