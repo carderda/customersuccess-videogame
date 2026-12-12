@@ -23,3 +23,13 @@ Words in the code and UI mean exactly this. "Not" lists words to avoid.
 - **Label**: a map setting that tags every school sign with its risk or school type. In the town, lenses survive as labels and as the groups the closing proposals use.
 - **Pin**: a short note the player leaves on the map, kept with the clock time.
 - **Closing note**: what the player noticed across the people they played, written before the game proposes any shared trait.
+- **Term**: the scripted 10 weeks the town runs through, pinned to the real calendar by a start date. Each real day releases that day's data.
+- **Week**: one week of the term. Played weeks are locked (no redo); a missed week is either caught up or skipped, and a skipped week stays skipped.
+- **Task type**: a kind of teaching work (marking essays, quizzes, feedback, reports, lesson prep). Each week each one is done on the platform with AI, on the platform by hand, or off the platform.
+- **Task strip**: a person's week on one screen: their tasks on the day clock, each with its platform mark, with bubbles explaining why. Replaces day moments and their choices.
+- **Warmth**: a person's attitude toward the platform in a week (cool, mixed, warm), read from their own words, usage shifts and surveys. Shown as a thermometer; "?" when there is no evidence. (not "sentiment score", not "health")
+- **Move**: what the player, as the CSM, does for a school at the end of its week. People react to it in their own words the next week. Never scored.
+- **Bet**: the warmth the player expects a person to have next week, shown later as a dashed line beside the actual warmth. (not "prediction", nothing is graded)
+- **Ledger**: one school's grid: people as rows, weeks as columns, a thermometer in each cell.
+- **Margin note**: a note the player writes in a person's cell for the week. In M4 it replaces the pin.
+- **Understood**: a school's state for a week once every strip has been opened, every off-platform bubble tapped and a move logged. Shown as a stamp on the sign; it never hides risk.
