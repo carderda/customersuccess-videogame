@@ -17,6 +17,8 @@ export function WeekBar({ log, current, started, onChoose }: {
   const term = src.getTerm();
   const offered = offeredWeeks(log, current);
   const [confirm, setConfirm] = useState<number | null>(null);
+  // the week got under way while the confirm was open (a margin note): the offer no longer stands
+  useEffect(() => { if (started) setConfirm(null); }, [started]);
   // on a phone the row scrolls: keep the week being played in view
   const rowRef = useRef<HTMLOListElement>(null);
   useEffect(() => {

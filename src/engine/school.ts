@@ -162,7 +162,8 @@ export function riskOf(src: Source, accountId: string, week: number, now: Date):
   if (week <= 1 ? raw.level !== before : RANK[raw.level] < floor) {
     const level = LEVELS[floor]!;
     const why = week <= 1 ? `handed over as ${before} risk` : `easing from ${before} last week`;
-    const reasons = [why, ...raw.watch];
+    // held above this week's signals, those signals are reasons for the label, not things to watch
+    const reasons = [why, ...(level === "low" ? raw.watch : raw.watch.map((x) => x.replace(/^watch: /, "")))];
     if (reasons.length < 2) reasons.push(raw.context);
     out = { level, score: raw.score, reasons: reasons.slice(0, 2), watch: raw.watch, context: raw.context };
   }

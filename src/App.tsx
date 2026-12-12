@@ -95,7 +95,13 @@ export function App() {
   // a margin note counts as starting the week: skipping past it would hide the note for good
   const started = game.sweep.visited.size > 0 || !!game.active || (log.playing !== undefined && notesOfWeek(notes, log.playing).length > 0);
   const pickWeek = (n: number) => {
-    const next = chooseWeek(log, n, current, started);
+    let next: WeekLog;
+    try {
+      next = chooseWeek(log, n, current, started);
+    } catch (e) {
+      console.warn(`ignored: ${(e as Error).message}`);
+      return;
+    }
     setLog(next);
     setGame(newTownGame(src, n));
   };

@@ -132,7 +132,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
       {writing && playing && (
         <div className="noteedit">
           <label className="lbl" htmlFor="note-text">Note on {staff.find((p) => p.id === writing)?.name.split(" ")[0]} · week {playing}</label>
-          <textarea id="note-text" autoFocus onKeyDown={(e) => e.key === "Escape" && setWriting(null)} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
+          <textarea id="note-text" autoFocus onKeyDown={(e) => { if (e.key === "Escape") { const who = writing; setWriting(null); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>(`tr[data-person="${who}"] .addnote`)?.focus()); } }} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What did you notice?" />
           <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
             <button className="btn sm" onClick={() => setWriting(null)}>Cancel</button>
             <button className="btn sm primary" disabled={!draft.trim()} onClick={save}>Save note</button>
