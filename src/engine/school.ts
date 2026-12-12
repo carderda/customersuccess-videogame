@@ -1,5 +1,6 @@
 import type { Source } from "../domain/source";
 import type { Account, Risk, WeekItem } from "../domain/types";
+import { warmthOf } from "./warmth";
 import { releasedItems } from "./term";
 
 const DAY = 86_400_000;
@@ -119,6 +120,12 @@ export const RISK_RULES = {
   maxTickets: 2,
   /** At most half the seats bought were used this week. */
   fewSeatsUsed: 1,
+  /** At least half the staff with a warmth reading this week are cool (P2-M4-06). */
+  staffCool: 1,
+  /** The person who signs the renewal is cool this week. */
+  signerCool: 2,
+  /** Everyone with a reading is warm. */
+  allWarm: -1,
 } as const;
 
 export interface RiskRead {
@@ -147,12 +154,17 @@ export function riskOf(src: Source, accountId: string, week: number, now: Date):
     .flatMap((p) => releasedItems(src, p.id, now))
     .filter((i) => (i.week === week || i.week === week - 1) && i.kind === "words" && i.words!.channel === "ticket").length;
   if (tickets) parts.push([RISK_RULES.perTicket * Math.min(tickets, RISK_RULES.maxTickets), `${tickets} new ticket${tickets > 1 ? "s" : ""}`]);
+  // warmth (P2-M4-06): how the people feel, read from their own words, surveys and use
+  const reads = staffAt(src, accountId).map((p) => ({ id: p.id, w: warmthOf(src, p.id, week, now).warmth })).filter((r) => r.w);
+  const cool = reads.filter((r) => r.w === "cool").length;
+  if (reads.length && cool * 2 >= reads.length) parts.push([RISK_RULES.staffCool, `${cool} of ${reads.length} staff cool`]);
+  if (f.signer && reads.some((r) => r.id === f.signer!.personId && r.w === "cool")) parts.push([RISK_RULES.signerCool, "the signer is cool"]);
+  if (reads.length && reads.every((r) => r.w === "warm")) parts.push([RISK_RULES.allWarm, "everyone warm"]);
   // seats are judged only on a finished week: on a Monday nobody has used it yet
   if (f.seats && !f.partial && f.active <= f.seats / 2) parts.push([RISK_RULES.fewSeatsUsed, `${f.active} of ${f.seats} seats used`]);
 
   const score = parts.reduce((s, [p]) => s + p, 0);
   let level = levelOf(score);
-  // An unknown signer close to (or with no) renewal date is never low.
   // An unknown signer close to (or with no) renewal date is never low.
   if (!f.signer && (w === undefined || w <= 10) && level === "low") level = "medium";
   // Week 1 has no usage to compare: it is exactly the risk the school was handed over with (SPEC CHANGE 2026-12-12).

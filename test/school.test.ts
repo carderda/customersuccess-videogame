@@ -75,7 +75,7 @@ function withSchool(over: { renewsOn?: string | null; signer?: boolean; tickets?
     dana: [...items("dana", 3, per[0]!), ...items("dana", 5, per[1]!)],
     priya: share >= 1 ? [...items("priya", 3, per[0]!), ...items("priya", 5, per[1]!)] : [],
     callum: [],
-    hale: Array.from({ length: over.tickets ?? 0 }, (_, i) => ({ id: `t${i}`, personId: "hale", week: 5, at: `2026-11-2${i}T09:00:00`, kind: "words" as const, words: { channel: "ticket" as const, text: "x" } })),
+    hale: Array.from({ length: over.tickets ?? 0 }, (_, i) => ({ id: `t${i}`, personId: "hale", week: 5, at: `2026-11-2${i}T09:00:00`, kind: "words" as const, words: { channel: "ticket" as const, text: "x", tone: "mixed" as const } })),
   };
   return {
     ...base,

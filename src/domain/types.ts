@@ -112,7 +112,7 @@ export interface WeekItem {
   readonly at: string;
   readonly kind: "task" | "words" | "survey" | "quiet";
   readonly task?: { readonly type: TaskType; readonly mode: TaskMode };
-  readonly words?: { readonly channel: "ticket" | "email" | "call" | "chat"; readonly text: string };
+  readonly words?: { readonly channel: "ticket" | "email" | "call" | "chat"; readonly text: string; readonly tone: Warmth };
   readonly survey?: { readonly score: number; readonly comment: string };
   /** A quiet week is a signal too: no logins at all, or the same use as last week. */
   readonly quiet?: "no-logins" | "same-as-last";
