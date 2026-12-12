@@ -90,7 +90,7 @@ describe("roam", () => {
     expect(pin.chapter).toBe("Pinned at 9:40 pm");
     expect(d.insights.some((i) => i.id === keep!.p.id && i.source === "game-suggested" && i.proof)).toBe(true);
     expect(d.insights.some((i) => i.id === drop!.p.id)).toBe(false);
-    expect(d.unvisited.map((u) => u.name).sort()).toEqual(["Banksia Heights High", "North Point Tutoring", "Red Gum Learning Centre", "Wattle Creek School of Distance Education"]);
+    expect(d.unvisited.map((u) => u.name).sort()).toEqual(["Banksia Heights High", "North Point Tutoring", "Red Gum Learning Center", "Wattle Creek Virtual Academy"]);
     const md = toMarkdown(d);
     expect(md).toContain("## Schools not visited");
     expect(md).toContain("test-pin every high-risk light is on");

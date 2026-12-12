@@ -11,7 +11,7 @@ export class StubSource implements Source {
     { id: "stub-p", name: "Pat Stub", role: "teacher", accountId: "stub-a" },
     { id: "stub-s1", name: "Student 1", role: "student", accountId: "stub-a", classId: "stub-c" },
   ]);
-  private readonly classes: readonly SchoolClass[] = freeze([{ id: "stub-c", name: "Stub Maths", teacherId: "stub-p", accountId: "stub-a" }]);
+  private readonly classes: readonly SchoolClass[] = freeze([{ id: "stub-c", name: "Stub Math", teacherId: "stub-p", accountId: "stub-a" }]);
   private readonly profiles: Readonly<Record<string, Profile>> = freeze({
     "stub-p": {
       person: { id: "stub-p", name: "Pat Stub", role: "teacher", accountId: "stub-a" },

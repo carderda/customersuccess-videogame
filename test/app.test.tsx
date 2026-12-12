@@ -34,7 +34,7 @@ describe("app walkthrough", () => {
     expect(document.querySelectorAll(".map .sch")).toHaveLength(6);
     expect(document.querySelectorAll(".map .home")).toHaveLength(18);
     expect(screen.getByRole("button", { name: /^Kestrel Bay College: metro/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Wattle Creek School of Distance Education: remote/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Wattle Creek Virtual Academy: remote/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Finish/ }).hasAttribute("disabled")).toBe(true);
   });
 });
@@ -67,12 +67,12 @@ describe("town map", () => {
     render(<App />);
     const fire = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="fire"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
     const smoke = [...document.querySelectorAll(".sch")].filter((x) => x.querySelector('[data-signal="smoke"]')).map((x) => x.getAttribute("aria-label")!.split(":")[0]).sort();
-    expect(fire).toEqual(["Harlow Grove State School", "Kestrel Bay College"]);
-    expect(smoke).toEqual(["Banksia Heights High", "Wattle Creek School of Distance Education"]);
+    expect(fire).toEqual(["Harlow Grove Public School", "Kestrel Bay College"]);
+    expect(smoke).toEqual(["Banksia Heights High", "Wattle Creek Virtual Academy"]);
     expect(document.querySelectorAll(".tag")).toHaveLength(0);
     act(() => fireEvent.click(screen.getByRole("radio", { name: "School type" })));
     const tagOf = (name: string) => [...document.querySelectorAll(".sch")].find((x) => x.getAttribute("aria-label")!.startsWith(name))!.querySelector(".tag")!.getAttribute("data-tag");
-    expect(tagOf("Wattle Creek")).toBe("DISTANCE ED");
+    expect(tagOf("Wattle Creek")).toBe("VIRTUAL SCHOOL");
     expect(tagOf("North Point")).toBe("TUTORING");
     act(() => fireEvent.click(screen.getByRole("radio", { name: "Risk" })));
     expect(tagOf("Red Gum")).toBe("LOW RISK");
@@ -106,9 +106,9 @@ describe("town map", () => {
 
   it("[P2-M2-03] a school's details show location, type, risk, weeks to renewal and staff played", () => {
     render(<App />);
-    act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek School of Distance Education:/ })));
+    act(() => fireEvent.focus(screen.getByRole("button", { name: /^Wattle Creek Virtual Academy:/ })));
     const tip = screen.getByRole("tooltip").textContent!;
-    for (const w of ["remote", "distance ed", "medium risk", "renews in", "0 of 3 staff played"]) expect(tip, w).toContain(w);
+    for (const w of ["remote", "virtual school", "medium risk", "renews in", "0 of 3 staff played"]) expect(tip, w).toContain(w);
   });
 
   it("[P2-M2-03] each label setting tags all six school signs", () => {
@@ -123,8 +123,8 @@ describe("town map", () => {
 
   it("[P2-M2-04] any school opens first; its people play in any order; back on the map they're marked played", () => {
     render(<App />);
-    openSchool(/^Red Gum Learning Centre:/);
-    expect(screen.getByText("[School · Red Gum Learning Centre]")).toBeTruthy();
+    openSchool(/^Red Gum Learning Center:/);
+    expect(screen.getByText("[School · Red Gum Learning Center]")).toBeTruthy();
     // the admin first: the last Step in button on the page
     const steps = [...document.querySelectorAll<HTMLButtonElement>(".who button")];
     act(() => fireEvent.click(steps[steps.length - 1]!));
@@ -178,7 +178,7 @@ describe("map signals", () => {
     expect(who("ticket")).toEqual(["ines", "priya"]);
     expect(who("talk")).toEqual(["hale", "hamish", "ruth"]);
     act(() => fireEvent.focus(document.querySelector('.home[data-person="priya"]')!));
-    expect(screen.getByRole("tooltip").textContent).toContain("support ticket · 18 Nov: AI feedback too generic for Year 11");
+    expect(screen.getByRole("tooltip").textContent).toContain("support ticket · Nov 18: AI feedback too generic for 11th grade");
   });
 
   it("[P2-M3-03] nothing found shows until a person is played, then the kinds popped show over their roof", () => {
@@ -378,7 +378,7 @@ describe("bug fixes: crash, persistence, pins, digest export, bubble hit areas",
 
   it("[P2-M2-04] rev 1: browser Back from a school page returns to the map", async () => {
     render(<App />);
-    openSchool(/^Red Gum Learning Centre:/);
+    openSchool(/^Red Gum Learning Center:/);
     expect(location.hash).toMatch(/^#school\//);
     act(() => history.back());
     await waitFor(() => expect(document.querySelector(".map")).not.toBeNull());

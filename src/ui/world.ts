@@ -24,7 +24,7 @@ export function crowdOf(teacherId: string): number[] {
   return c ? src.listPeople().filter((p) => p.classId === c.id).slice(0, 3).map((p) => bodyOf(p.id)) : [];
 }
 
-export const TYPE_WORD = { traditional: "Traditional", "distance-ed": "Distance ed", tutoring: "Tutoring" } as const;
+export const TYPE_WORD = { traditional: "Traditional", "distance-ed": "Virtual school", tutoring: "Tutoring" } as const;
 export const confDots = (c: number) => "●".repeat(c) + "○".repeat(4 - c);
 
 /** The school picture on the town map: the building only, sized for the map. */

@@ -247,7 +247,7 @@ export function crest(s: { id: string; name: string; type: InstitutionType; loc:
   const band = { metro: "#4b5163", regional: "#7e9a6a", remote: "#c0643c" }[s.loc];
   const shape = { trad: "M60 14h120v70c0 40-30 62-60 74-30-12-60-34-60-74z", dist: "M120 12l64 36v58l-64 52-64-52V48z", tut: "M58 20h124v110H58z" }[SHORT[s.type]];
   const ini = s.name.split(" ").filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join("");
-  const short = s.name.replace(/ School of Distance Education$/, " Distance Ed").replace(/ State School$/, " State");
+  const short = s.name.replace(/ Virtual Academy$/, " Virtual").replace(/ Public School$/, " Public");
   const clip = `crest-${s.id}`;
   return `<svg viewBox="0 0 240 190" width="100%" role="img" aria-label="${esc(s.name)}"><path d="${shape}" fill="#f6f1e3" stroke="#1d1816" stroke-width="4"/><clipPath id="${clip}"><path d="${shape}"/></clipPath><rect x="0" y="92" width="240" height="22" fill="${band}" clip-path="url(#${clip})"/><text x="120" y="78" text-anchor="middle" font-family="STIX Two Text" font-size="44" font-weight="600" fill="#1d1816">${esc(ini)}</text><path d="M24 160h192l-12 12 12 12H24l12-12z" fill="#c9a24a" stroke="#1d1816" stroke-width="3"/><text x="120" y="177" text-anchor="middle" font-family="JetBrains Mono" font-size="${short.length > 20 ? 8.5 : 10}" font-weight="700" letter-spacing="1">${esc(short.toUpperCase())}</text></svg>`;
 }

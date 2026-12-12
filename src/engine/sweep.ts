@@ -88,6 +88,6 @@ export function visit(s: Sweep, personId: string): Sweep {
 const GROUP_LABEL: Record<string, string> = {
   high: "High risk", medium: "Medium risk", low: "Low risk",
   metro: "Metro", regional: "Regional", remote: "Remote",
-  traditional: "Traditional", "distance-ed": "Distance ed", tutoring: "Tutoring",
+  traditional: "Traditional", "distance-ed": "Virtual school", tutoring: "Tutoring",
 };
 export const chapterLabel = (c: Chapter): string => c.label ?? GROUP_LABEL[c.group] ?? c.group;
