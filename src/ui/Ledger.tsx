@@ -185,7 +185,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
         <div className="lreply" role="note">
           <b className="lbl">[Last week's move]</b>
           <p>{lastPlan?.move ? MOVE_LABEL[lastPlan.move] : "Your own move"}{lastPlan?.text ? ` · “${lastPlan.text}”` : ""}</p>
-          {reaction ? <p className="said"><b>{staff.find((x) => x.id === reaction.personId)?.name ?? reaction.personId}:</b> “{reaction.text}”</p> : <p className="note">{lastPlan?.move ? "No reply this week." : "No scripted reply to a move in your own words."}</p>}
+          {reaction ? <p className="reply"><b>{staff.find((x) => x.id === reaction.personId)?.name ?? reaction.personId}:</b> “{reaction.text}”</p> : <p className="note">{lastPlan?.move ? "No reply this week." : "No scripted reply to a move in your own words."}</p>}
         </div>
       )}
       {playing !== undefined && onLogPlan && (

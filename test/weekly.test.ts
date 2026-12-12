@@ -52,7 +52,8 @@ describe("P2-M4-11 weekly digest", () => {
     expect(d.since[0]!.actual).toBe(warmthOf(src, "dana", 4, END).warmth);
     expect(d.off.length).toBeGreaterThan(0);
     expect(d.off.find((s) => s.accountId === "kestrel-bay")!.tasks.find((t) => t.type === "essays")!.blocker).toBeTruthy();
-    expect(d.patterns.length).toBeGreaterThanOrEqual(3);
+    expect(d.patterns.length).toBeGreaterThanOrEqual(1);
+    for (const p of d.patterns) expect(p.holds / p.of).toBeGreaterThanOrEqual(0.6);
     expect(d.moves.find((m) => m.accountId === "kestrel-bay")!.text).toMatch(/Offer a training/);
     const md = weeklyMarkdown(d, "all", new Date("2026-12-12T10:00:00"));
     for (const h of ["## 1 · Since last week", "## 2 · Still off the platform", "## 3 · Patterns", "## 4 · Next moves"]) expect(md).toContain(h);

@@ -6,6 +6,7 @@ import type { Notes } from "../engine/notes";
 import { READER_LABEL, ROUTE, SECTION_TITLE, TASK_WORD, weeklyDigest, weeklyMarkdown, type Reader, type SectionId } from "../engine/weeklyDigest";
 import { thermoSvg } from "./Thermo";
 import { src } from "./world";
+import { shortName } from "./names";
 
 const READERS: readonly Reader[] = ["me", "cs", "product"];
 const STAMP: Record<Reader, string> = { me: "ME", cs: "CS", product: "PRODUCT" };
@@ -87,12 +88,12 @@ export function DigestScreen({ week, plans, notes, read, onRead, onRestart, rest
         </>)}
         {row("off", <>
           {d.off.length ? (
-            <ul>{d.off.map((s) => <li key={s.accountId}><b>{s.school}</b>: {s.tasks.map((t) => `${TASK_WORD[t.type]} (${t.people.map((x) => x.split(" ")[0]).join(", ")}): ${t.blocker ?? "blocker ?"}`).join(" · ")}</li>)}</ul>
+            <ul>{d.off.map((s) => <li key={s.accountId}><b>{s.school}</b>: {s.tasks.map((t) => `${TASK_WORD[t.type]} (${t.people.map(shortName).join(", ")}): ${t.blocker ?? "blocker ?"}`).join(" · ")}</li>)}</ul>
           ) : <p className="note">Everything this week was done on the platform.</p>}
         </>)}
         {row("patterns", <>
           {read ? (
-            <ul>{d.patterns.map((p) => <li key={p.id} data-pattern={p.id}>{p.claim}: <b>{p.holds} of {p.of}</b> in the group, {p.of - p.holds} counter-example{p.of - p.holds === 1 ? "" : "s"}{p.counter.length ? ` (${p.counter.join(", ")})` : ""}; base rate <b>{p.baseHolds} of {p.baseOf}</b> elsewhere</li>)}</ul>
+            d.patterns.length === 0 ? <p className="note">No pattern holds for most of its group yet.</p> : <ul>{d.patterns.map((p) => <li key={p.id} data-pattern={p.id}>{p.claim}: <b>{p.holds} of {p.of}</b> in the group, {p.of - p.holds} counter-example{p.of - p.holds === 1 ? "" : "s"}{p.counter.length ? ` (${p.counter.join(", ")})` : ""}; base rate <b>{p.baseHolds} of {p.baseOf}</b> elsewhere</li>)}</ul>
           ) : <p className="lock">Locked until you submit your read.</p>}
         </>)}
         {row("next", <>

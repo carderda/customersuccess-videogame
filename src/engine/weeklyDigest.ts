@@ -83,6 +83,8 @@ export function weeklyDigest(src: Source, week: number, plans: Plans, notes: Not
         const holds = (id: string) => pat.holds(upTo(id));
         return { id: pat.id, claim: pat.claim, holds: inGroup.filter((p) => holds(p.id)).length, of: inGroup.length, counter: inGroup.filter((p) => !holds(p.id)).map((p) => p.name), baseHolds: outside.filter((p) => holds(p.id)).length, baseOf: outside.length };
       })
+        // a pattern shows once it holds for most of its group (60%, as planted) and more often than elsewhere
+        .filter((p) => p.of > 0 && p.holds / p.of >= 0.6 && p.holds / p.of > p.baseHolds / Math.max(1, p.baseOf))
     : [];
 
   // 4 · this week's moves per school, and the open questions grouped by question (one line each, listing who)

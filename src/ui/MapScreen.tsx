@@ -255,7 +255,7 @@ export function MapScreen({ g, onOpen, t, setT, log, notes, onAddNote, canOpen, 
                 {understood(s.id) && (
                   <g className="stamp" data-understood="yes" transform="translate(-10 -12) rotate(-8)">
                     <rect x={0} y={0} width={74} height={17} fill="#fff" stroke="#14161a" strokeWidth={2} />
-                    <text x={37} y={12.5} textAnchor="middle" className="tagt" fill="#14161a">✓ UNDERSTOOD</text>
+                    <text x={37} y={12.5} textAnchor="middle" className="stampt">✓ UNDERSTOOD</text>
                   </g>
                 )}
                 <g className="count" aria-hidden="true">

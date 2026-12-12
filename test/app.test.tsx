@@ -172,7 +172,7 @@ describe("town map", () => {
     act(() => fireEvent.change(screen.getByRole("textbox", { name: /Your words first/ }), { target: { value: "test-note late nights" } }));
     act(() => fireEvent.click(screen.getByText("Submit")));
     expect(screen.getByText("test-note late nights")).toBeTruthy();
-    expect(document.querySelectorAll("[data-pattern]").length).toBeGreaterThanOrEqual(3);
+    expect(document.querySelectorAll("[data-pattern]").length).toBeGreaterThanOrEqual(1);
     expect(document.querySelector('[data-section="notes"]')!.textContent).toContain("Dana Whitlow: test-note essays still on paper");
   }, 20_000);
 });
@@ -687,7 +687,7 @@ describe("M4 PR 3: moves and bets, front page, understood, weekly digest", () =>
     expect(nowCell("dana", 2).getAttribute("data-warmth")).toBe("held"); // result waits until the school is opened
     act(() => fireEvent.click(screen.getByRole("button", { name: /Open the school/ })));
     const w = warmthOf(seedSource(), "dana", 2).warmth!;
-    expect(document.querySelector(".lreply .said")!.textContent).toContain(reactions["kestrel-bay"]!["check-in"][w]);
+    expect(document.querySelector(".lreply .reply")!.textContent).toContain(reactions["kestrel-bay"]!["check-in"][w]);
   }, 20_000);
 
   it("[P2-M4-09] week 1 opens on one framed line with no bets; Finish sits on the week bar", () => {
