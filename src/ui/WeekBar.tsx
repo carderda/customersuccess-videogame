@@ -46,8 +46,9 @@ export function WeekBar({ log, current, started, onChoose }: {
         })}
       </ol>
       {confirm !== null && (() => {
-        const skipping = log.playing !== undefined && confirm > log.playing;
-        const from = log.playing ?? confirm, to = confirm - 1;
+        // every offered week before the one picked gets skipped, whether or not a week is open now
+        const from = offered[0] ?? confirm, to = confirm - 1;
+        const skipping = confirm > from;
         return (
           <div className="wkconfirm" role="dialog" aria-label="Change week">
             <p>{skipping ? `Skip ${from === to ? `week ${from}` : `weeks ${from}–${to}`} and play week ${confirm}? Skipped weeks stay skipped.` : `Play week ${confirm}?`}</p>
@@ -57,7 +58,11 @@ export function WeekBar({ log, current, started, onChoose }: {
         );
       })()}
       {log.playing === undefined && current >= 1 && (
-        <p className="note" role="status">You're caught up. {next ? `Week ${next.n} opens Mon ${dayOf(next.start)}.` : "The term is over."}</p>
+        <p className="note" role="status">
+          {offered.length
+            ? `New: week${offered.length > 1 ? "s" : ""} ${offered.join(", ")} ${offered.length > 1 ? "are" : "is"} out. Pick one above to play it.`
+            : `You're caught up. ${next ? `Week ${next.n} opens Mon ${dayOf(next.start)}.` : "The term is over."}`}
+        </p>
       )}
     </section>
   );

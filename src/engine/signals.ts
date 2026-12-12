@@ -14,7 +14,7 @@ export const RENEWAL_SOON_WEEKS = 10;
 export function renewalOf(src: Source, a: Account, week: number): { weeks?: number; soon: boolean; label: string } {
   const weeks = weeksToRenewal(src, a, week);
   if (weeks === undefined) return { soon: false, label: "RENEWAL DATE ?" };
-  return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: `RENEWS IN ${weeks} WK` };
+  return { weeks, soon: weeks <= RENEWAL_SOON_WEEKS, label: weeks <= 0 ? "RENEWAL DUE" : `RENEWS IN ${weeks} WK` };
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

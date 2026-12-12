@@ -86,7 +86,14 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
     return { title: `${p.name} · ${p.role}`, lines };
   };
   // spec: P2-M4-04 — fire, smoke, the Risk label and the hover all read the week's worked-out risk
-  const riskOf = (aid: string) => riskFor(src, g, aid);
+  // Worked out once per week and hour, not on every clock-drag frame: the data only changes as time releases it.
+  const hour = Math.floor(Date.now() / 3_600_000);
+  const weekRead = useMemo(
+    () => Object.fromEntries(src.listAccounts().map((a) => [a.id, { risk: riskFor(src, g, a.id), facts: factLines(a.id, g.week ?? 1) }])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [g.week, hour],
+  );
+  const riskOf = (aid: string) => weekRead[aid]!.risk;
   const week = g.week ?? 1;
   const renew = (a: ReturnType<typeof account>) => renewalOf(src, a, week);
   const schoolWords = (aid: string) => {
@@ -98,7 +105,7 @@ export function MapScreen({ g, update, onOpen, onFinish, t, setT }: {
         ...(riskOf(aid).reasons.length ? [`why: ${riskOf(aid).reasons.join(" · ")}`] : []),
         // the renewal line is left out when it is already one of the reasons
         ...(riskOf(aid).reasons.some((r) => r.startsWith("renew")) ? [] : [renew(a).weeks === undefined ? "renewal date not on file" : `renews in ${renew(a).weeks} weeks`]),
-        ...factLines(aid, week),
+        ...weekRead[aid]!.facts,
         `${done} of ${staff.length} staff played · open the page →`,
       ],
     };

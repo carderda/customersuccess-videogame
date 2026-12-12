@@ -33,6 +33,8 @@ export interface SchoolFacts {
   readonly valueUsd?: number;
   readonly expansion?: string;
   readonly renewalWeeks?: number;
+  /** The week is still under way: seats and usage are "so far". */
+  readonly partial: boolean;
 }
 
 const staffAt = (src: Source, accountId: string) => src.listPeople().filter((p) => p.accountId === accountId && p.role !== "student");
@@ -43,10 +45,16 @@ function weekItems(src: Source, accountId: string, week: number, now: Date): Wee
 
 const onPlatform = (i: WeekItem) => i.kind === "task" && i.task!.mode !== "off";
 
-/** On-platform tasks per school day: the short Thanksgiving week compares fairly with a full one. */
-function rate(src: Source, accountId: string, week: number, now: Date): number {
-  const days = monday(src, week)?.schoolDays ?? 5;
-  return weekItems(src, accountId, week, now).filter(onPlatform).length / days;
+const startOf = (src: Source, week: number) => new Date(`${monday(src, week)!.start}T00:00:00`).getTime();
+/** How far into `week` the player is: the whole week once it is over. */
+const elapsed = (src: Source, week: number, now: Date) => Math.min(7 * DAY, Math.max(0, now.getTime() - startOf(src, week)));
+/** The week isn't over yet (before its Saturday): its numbers are "so far". */
+export const isPartialWeek = (src: Source, week: number, now: Date) => elapsed(src, week, now) < 5 * DAY;
+
+/** On-platform tasks in the first `upTo` ms of a week, so a live week is compared with the same stretch of an earlier one. */
+function used(src: Source, accountId: string, week: number, upTo: number, now: Date): number {
+  const s = startOf(src, week);
+  return weekItems(src, accountId, week, now).filter((i) => onPlatform(i) && new Date(i.at).getTime() - s <= upTo).length;
 }
 
 /** A change under 25% either way reads as flat: weekly use is noisy. */
@@ -60,8 +68,10 @@ function trendOf(src: Source, accountId: string, week: number, now: Date): Trend
   // two weeks back, or further back past a short week; one week back only in week 2
   let ref = Math.max(1, week - 2);
   while (ref > 1 && !fullWeek(src, ref)) ref--;
-  const before = rate(src, accountId, ref, now);
-  const after = rate(src, accountId, week, now);
+  // same stretch of both weeks: on Monday morning, Monday morning of the earlier week (both full weeks, so the same school days)
+  const upTo = elapsed(src, week, now);
+  const before = used(src, accountId, ref, upTo, now);
+  const after = used(src, accountId, week, upTo, now);
   if (before === 0) return after > 0 ? "up" : "flat";
   if (after > before * (1 + TREND_BAND)) return "up";
   if (after < before * (1 - TREND_BAND)) return "down";
@@ -93,6 +103,7 @@ export function schoolFacts(src: Source, accountId: string, week: number, now: D
     valueUsd: a.contract?.valueUsd,
     expansion: a.contract?.expansion,
     renewalWeeks: weeksToRenewal(src, a, week),
+    partial: isPartialWeek(src, week, now),
   };
 }
 
@@ -126,6 +137,7 @@ export function riskOf(src: Source, accountId: string, week: number, now: Date):
   const parts: [number, string][] = [];
   const w = f.renewalWeeks;
   if (w === undefined) parts.push([RISK_RULES.renewalUnknown, "renewal date unknown"]);
+  else if (w <= 0) parts.push([RISK_RULES.renewalWithin6, "renewal due"]);
   else if (w <= 6) parts.push([RISK_RULES.renewalWithin6, `renews in ${w} wks`]);
   else if (w <= 10) parts.push([RISK_RULES.renewalWithin10, `renews in ${w} wks`]);
   if (!f.signer) parts.push([RISK_RULES.noSigner, "no known signer"]);
@@ -135,13 +147,15 @@ export function riskOf(src: Source, accountId: string, week: number, now: Date):
     .flatMap((p) => releasedItems(src, p.id, now))
     .filter((i) => (i.week === week || i.week === week - 1) && i.kind === "words" && i.words!.channel === "ticket").length;
   if (tickets) parts.push([RISK_RULES.perTicket * Math.min(tickets, RISK_RULES.maxTickets), `${tickets} new ticket${tickets > 1 ? "s" : ""}`]);
-  if (f.seats && f.active <= f.seats / 2) parts.push([RISK_RULES.fewSeatsUsed, `${f.active} of ${f.seats} seats used`]);
+  // seats are judged only on a finished week: on a Monday nobody has used it yet
+  if (f.seats && !f.partial && f.active <= f.seats / 2) parts.push([RISK_RULES.fewSeatsUsed, `${f.active} of ${f.seats} seats used`]);
 
   const score = parts.reduce((s, [p]) => s + p, 0);
   let level = levelOf(score);
   // An unknown signer close to (or with no) renewal date is never low.
+  // An unknown signer close to (or with no) renewal date is never low.
   if (!f.signer && (w === undefined || w <= 10) && level === "low") level = "medium";
-  // Week 1 has no usage to compare: it starts from the risk the school was handed over with.
+  // Week 1 has no usage to compare: it is exactly the risk the school was handed over with (SPEC CHANGE 2026-12-12).
   if (week <= 1) level = a.attributes.risk;
 
   const reasons = parts.filter(([p]) => p > 0).sort((x, y) => y[0] - x[0]).map(([, why]) => why);

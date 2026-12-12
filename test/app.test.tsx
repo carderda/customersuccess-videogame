@@ -538,3 +538,20 @@ describe("M4 weekly town: weeks, school facts, risk", () => {
     }
   });
 });
+
+describe("M4 review fixes: the skip warning when caught up", () => {
+  it("[P2-M4-02] when caught up and two new weeks are out, picking the later one warns that the earlier is skipped", () => {
+    localStorage.setItem("sweep-save", "");
+    vi.setSystemTime(new Date("2027-01-05T10:00:00")); // week 9
+    const done = { 1: "skipped", 2: "skipped", 3: "skipped", 4: "skipped", 5: "skipped", 6: "skipped", 7: "played" };
+    render(<App />);
+    // reach "caught up through week 7" the way a player would is long; seed the save the app itself writes
+    cleanup();
+    const raw = JSON.parse(localStorage.getItem("sweep-save")!);
+    localStorage.setItem("sweep-save", JSON.stringify({ ...raw, log: { done, playing: undefined } }));
+    render(<App />);
+    act(() => fireEvent.click(screen.getByRole("button", { name: /^Week 9,/ })));
+    expect(screen.getByRole("dialog", { name: "Change week" }).textContent).toContain("Skip week 8 and play week 9?");
+    expect(screen.getByRole("status").textContent).toContain("weeks 8, 9 are out");
+  });
+});

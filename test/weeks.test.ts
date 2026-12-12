@@ -44,3 +44,13 @@ describe("[P2-M4-02] weeks: catch up or skip ahead", () => {
     expect(chooseWeek({ done: {}, playing: 1 }, 3, 7, false).playing).toBe(3);
   });
 });
+
+describe("[P2-M4-02] caught up, then a new week (review fix)", () => {
+  it("[P2-M4-02] picking week 9 after finishing 7 skips week 8, and only week 8", () => {
+    const caughtUp: WeekLog = { done: { 1: "skipped", 2: "skipped", 3: "skipped", 4: "skipped", 5: "skipped", 6: "skipped", 7: "played" }, playing: undefined };
+    expect(offeredWeeks(caughtUp, 9)).toEqual([8, 9]);
+    const log = chooseWeek(caughtUp, 9, 9, false);
+    expect(log.done[8]).toBe("skipped");
+    expect(log.playing).toBe(9);
+  });
+});

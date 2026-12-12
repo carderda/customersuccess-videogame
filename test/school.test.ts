@@ -144,3 +144,30 @@ describe("[P2-M4-04] risk from signals", () => {
     for (const a of src.listAccounts()) expect(riskOf(src, a.id, 1, LATER).level, a.id).toBe(a.attributes.risk);
   });
 });
+
+describe("[P2-M4-03] [P2-M4-04] a live week is read fairly (review fixes)", () => {
+  it("[P2-M4-04] on Monday morning of a live week no school flares up from 'usage down' or empty seats", () => {
+    const monday9 = new Date("2026-12-07T09:00:00"); // week 7 has barely started
+    for (const a of src.listAccounts()) {
+      const f = schoolFacts(src, a.id, 7, monday9);
+      expect(f.partial).toBe(true);
+      expect(f.trend, a.id).not.toBe("down");
+      expect(riskOf(src, a.id, 7, monday9).reasons.join(" "), a.id).not.toMatch(/seats used|usage down/);
+    }
+  });
+
+  it("[P2-M4-03] mid-week, usage compares the same stretch of an earlier week", () => {
+    const wed = new Date("2026-12-09T23:00:00");
+    const sat = new Date("2026-12-12T12:00:00");
+    expect(schoolFacts(src, "harlow-grove", 7, wed).trend).toBe(schoolFacts(src, "harlow-grove", 7, sat).trend);
+    expect(schoolFacts(src, "kestrel-bay", 7, sat).partial).toBe(false);
+  });
+
+  it("[P2-M4-04] a renewal date that has passed reads 'renewal due', never a negative count", () => {
+    const s = withSchool({ renewsOn: "2026-11-16", trend: "flat" });
+    expect(at5for(s).reasons).toContain("renewal due");
+  });
+});
+function at5for(s: Source) {
+  return riskOf(s, "kestrel-bay", 5, LATER);
+}

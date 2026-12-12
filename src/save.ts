@@ -31,6 +31,8 @@ export function loadGame(): { game: Game; view: View; log: WeekLog } | undefined
   try {
     const s: unknown = JSON.parse(raw);
     if (!isObj(s) || s.v !== VERSION || !isObj(s.game) || !isObj(s.view) || !isObj(s.log) || !isObj(s.log.done)) throw new Error("older shape");
+    const lg = s.log as Record<string, unknown>;
+    if (!(lg.playing === undefined || typeof lg.playing === "number") || !Object.values(lg.done as object).every((v) => v === "played" || v === "skipped")) throw new Error("older shape");
     const g = s.game, sw = g.sweep, view = s.view;
     const ok =
       typeof g.lens === "string" && isObj(sw) && Array.isArray(sw.chapters) && Array.isArray(sw.visited) && isObj(g.roles) && isObj(g.days) &&

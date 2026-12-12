@@ -12,7 +12,7 @@ const usd = (n: number) => `$${n.toLocaleString("en-US")}/yr`;
 export function factLines(accountId: string, week: number, now: Date = new Date()): string[] {
   const f = schoolFacts(src, accountId, week, now);
   return [
-    `${f.active} of ${f.seats ?? "?"} seats used this week · usage ${f.trend ?? "? (nothing to compare)"}`,
+    `${f.active} of ${f.seats ?? "?"} seats used ${f.partial ? "so far this week" : "this week"} · usage ${f.trend ?? "? (nothing to compare)"}`,
     who(f.champion, "champion"),
     who(f.signer, "signer"),
     `${f.valueUsd === undefined ? "contract value ?" : usd(f.valueUsd)}${f.expansion ? ` · expansion: ${f.expansion}` : ""}`,
