@@ -276,3 +276,10 @@ button:disabled{cursor:not-allowed}
   .home{scroll-margin-top:90px}
 }
 @media (max-width:700px){ .strips .swipehint{display:block;margin:0 0 6px} }
+/* touch screens: say tap, and give the small ledger controls a 44px target */
+.lnote .tch{display:none}
+@media (hover:none){
+  .lnote .hov{display:none}.lnote .tch{display:inline}
+  .ledger-panel .home-mark,.ledger-panel .nm,.ledger-panel .addnote{position:relative}
+  .ledger-panel .home-mark::after,.ledger-panel .nm::after,.ledger-panel .addnote::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+}

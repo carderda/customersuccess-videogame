@@ -49,6 +49,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
   const scroller = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const touch = useRef(false);
+  const pointer = useRef<string | null>(null);
   useEffect(() => {
     const box = scroller.current, now = box?.querySelector<HTMLElement>("thead th.now");
     if (!box || !now) return;
@@ -94,9 +95,11 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
                     {/* spec: P2-M4-07 — the house mark lights exactly this person's home on the map */}
                     <button className="home-mark" aria-label={`Light ${first}'s home on the map`} aria-pressed={lit === p.id}
                       // a touch fires mouseenter and click together: there the tap toggles instead of hover lighting
-                      onPointerDown={(e) => { touch.current = e.pointerType !== "mouse"; }}
+                      onPointerDown={(e) => { touch.current = e.pointerType !== "mouse"; pointer.current = e.pointerType; }}
                       onMouseEnter={() => !touch.current && onLight(p.id)} onMouseLeave={() => !touch.current && onLight(null)}
-                      onClick={() => onLight(lit === p.id ? null : p.id)}>⌂</button>
+                      // keyboard: focus lights, leaving unlights (a pointer press also focuses: that is handled by hover or the tap)
+                      onFocus={() => { if (!pointer.current) onLight(p.id); }} onBlur={() => { if (!pointer.current) onLight(null); pointer.current = null; }}
+                      onClick={() => { if (pointer.current === "mouse") return; onLight(lit === p.id ? null : p.id); }}>⌂</button>
                     <b>{p.name}</b>
                     <small>{p.role}</small>
                   </th>
@@ -135,7 +138,7 @@ export function Ledger({ accountId, log, playing, notes, onAddNote, onLight, lit
         </div>
       )}
       {onOpen && <button className="btn primary lopen" onClick={onOpen}>Open the school: this week's strips →</button>}
-      <p className="note lnote">✎ = your margin note (hover to read). Hover ⌂ to find their home.</p>
+      <p className="note lnote"><span className="hov">✎ = your margin note (hover to read). Hover ⌂ to find their home.</span><span className="tch">✎ = your margin note (tap to read). Tap ⌂ to find their home.</span></p>
     </aside>
   );
 }
